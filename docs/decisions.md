@@ -26,7 +26,7 @@ Format: question → answer (date). Open items have no answer.
    - 3a. Placement → under the PCB in the case floor, below the key area; case about 3.5 mm thicker; JST jack near the controller (2026-12-07).
    - 3b. Pro Micro safety → solder jumper on the battery line, bridged only for nice!nano; Pro Micro RAW gets ~4.8 V from USB and would overcharge a connected LiPo (2026-12-07).
 4. Extras → power switch + reset (2026-12-07). Dongle: open to it; firmware-only, no PCB impact, defer.
-   - 4a. → RGB status LED per half, 3 GPIO (2026-12-07).
+   - 4a. → RGB status LED per half, 3 GPIO (2026-12-07). Optional, wireless only (decision 16).
    - 4b. → Optional underglow (reversible SK6812MINI-E, populate on bottom face), 1 GPIO (2026-12-07).
 
 ## Layout
@@ -44,6 +44,8 @@ Format: question → answer (date). Open items have no answer.
 13. Socket body check → courtyards in the footprint (DRC) + printed fit-test plate; no 3D models (2026-12-07).
 14. Keycap collision → separate keycap overlap check on Ergogen points in phase 2, not in the courtyard (2026-12-07).
 15. Phase 3 placement (`docs/img/placement.png`: controller above C7, east strip TRRS/PTC/R/reset/power, LED above C6, LiPo under C4–C7, 7 M2 holes) → approved (2026-12-07).
+16. Optional features via solder jumpers (2026-12-07): RGB status LED is for wireless only; on wired builds its pins go to the encoder (A/B). Wired = desk setup, where an encoder is most useful; encoder bulk/height runs against the portable wireless build.
+17. TRRS link protocol → serial, 1 pin (recommended; not yet confirmed). Encoder location **open**: study in `/tmp` scratch (not kept); options: dedicated spot 1U east of C7 (stock EC11, outline +9 mm) / shared T5 / shared C7 bottom (both need bent legs).
 
 ## Notes
 
