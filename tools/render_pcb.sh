@@ -12,6 +12,7 @@ render() { # name layers extra-args...
   shift 2
   kicad-cli pcb export svg --layers "$layers" --exclude-drawing-sheet --page-size-mode 2 \
     --mode-single --theme "KiCad Classic" "$@" -o "$out/pcb-$name.svg" "$pcb"
+  python3 "$(dirname "$0")/mark_holes.py" "$pcb" "$out/pcb-$name.svg" "$@"
   size=$(sed -n 's/.*width="\([0-9.]*\)mm" height="\([0-9.]*\)mm".*/\1 \2/p' "$out/pcb-$name.svg" | head -1)
   w=$(echo "$size" | awk '{printf "%d", $1 * 3.7795 + 1}')
   h=$(echo "$size" | awk '{printf "%d", $2 * 3.7795 + 1}')

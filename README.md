@@ -33,6 +33,7 @@ npx ergogen ergogen -o build/main -d --clean
 .venv/bin/python tools/pcb_clearance_check.py build/main/pcbs/main.kicad_pcb
 kicad-cli pcb drc --severity-all -o build/main/drc.rpt build/main/pcbs/main.kicad_pcb
 tools/render_pcb.sh build/main/pcbs/main.kicad_pcb   # docs/img/pcb-front|back.svg/.png
+.venv/bin/python tools/render_hole_options.py build/main/points/points.yaml docs/img/hole-6-options.svg   # then SVG to PNG
 npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
 kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-footprint/pcbs/test.kicad_pcb

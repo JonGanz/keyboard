@@ -3,7 +3,7 @@
 Usage: .venv/bin/python tools/render_placement.py build/main/points/points.yaml docs/img/placement.svg
 Needs shapely + pyyaml (.venv). Part positions come from the ctrl_* points in ergogen/config.yaml;
 part sizes are datasheet body sizes (PARTS). Keep-outs per key come from the universal footprint
-(switch housing, socket courtyards on both faces) plus a through-hole diode in the gap north of the switch.
+(switch housing, socket courtyards and MX/Choc pad copper on both faces) plus a through-hole diode in the gap north of the switch.
 Mounting holes: the ctrl_hole_* points if present (checked: each clear of every keep-out by HOLE_KEEPOUT and
 HOLE_EDGE from the edge; exit code 1 if not), else a greedy search for HOLE_COUNT spots spread as far apart
 as possible. Prints outline size and hole positions.
@@ -33,6 +33,10 @@ CHOC_SOCKET_TURNED = [(-x, -y) for x, y in [
     (3.692, -6.252), (6.492, -6.252), (7.452, -5.292)]]
 # Power switch SK12D07VG4 in its footprint frame (Ergogen y up, lever north): pins and frame legs on the y = 0 line,
 # 2.2 mm behind the body front face (power_switch_sk12d07.js); body is therefore centred on that line.
+# Hotswap pad copper in the footprint frame (KiCad y down) on one face; the other face is the mirror in X.
+# Choc pads (turned 180°) reach 9.575 mm from the key centre, past the 19.05 mm cell. Sizes from the footprint.
+MX_PADS = [((-7.085, -2.54), (2.55, 2.5)), ((5.842, -5.08), (2.55, 2.5))]
+CHOC_PADS_TURNED = [((3.275, 5.95), (2.6, 2.6)), ((-8.275, 3.75), (2.6, 2.6))]
 POWER_PINS = [(-2.0, 0.0), (0.0, 0.0), (2.0, 0.0)]
 POWER_LEGS = [(-4.15, 0.0), (4.15, 0.0)]
 DIODE = (0.0, 8.7, 10.0, 2.4)  # x, y (Ergogen, north of the switch), w, h incl. pads at 7.62 mm pitch
@@ -101,7 +105,17 @@ def key_keepout(k):
         shapes += [ergogen, affinity.scale(ergogen, -1, 1, origin=(0, 0))]
     x, y, w, h = DIODE
     shapes.append(box(x - w / 2, y - h / 2, x + w / 2, y + h / 2))
+    shapes += pad_shapes()
     return place(unary_union(shapes), k)
+
+
+def pad_shapes():
+    """MX and Choc hotswap pads of both faces in the key frame (Ergogen y up)."""
+    shapes = []
+    for (x, y), (w, h) in MX_PADS + CHOC_PADS_TURNED:
+        for sx in (1, -1):
+            shapes.append(box(sx * x - w / 2, -y - h / 2, sx * x + w / 2, -y + h / 2))
+    return shapes
 
 
 def load_points(path):
