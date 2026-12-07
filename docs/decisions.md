@@ -18,8 +18,9 @@ Format: question → answer (date). Open items have no answer.
 | 90° | fails (posts + pads collide) | fails | – |
 | 180° | **passes** (0.273 mm min) | fails (post in MX pad) | **passes** (0.273 mm min) |
 | 270° | fails | fails | – |
-2. Controller → nice!nano, owned, v1/v2 unknown (2026-12-07). Same footprint/pinout; only firmware target differs. Check silkscreen.
-3. Battery → LiPos owned, size unknown; user to check. **Open.**
+2. Controller → nice!nano v2 × 2, owned (order of 2022-11-13; confirmed 2026-12-07).
+   - 2a. → PCB also takes Pro Micro clones for wired QMK; case gets an optional controller flag (2026-12-07). Wired split needs a TRRS jack (optional part) and the 18 Pro Micro pins only.
+3. Battery → 303759 LiPo, 3.7 V 700 mAh × 2, owned (order of 2022-11-13): 3.0 × 37 × 59 mm (2026-12-07). Placement **open**.
 4. Extras → power switch + reset (2026-12-07). Dongle: open to it; firmware-only, no PCB impact, defer.
    - 4a. → RGB status LED per half, 3 GPIO (2026-12-07).
    - 4b. → Optional underglow (reversible SK6812MINI-E, populate on bottom face), 1 GPIO (2026-12-07).
