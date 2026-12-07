@@ -14,7 +14,7 @@ Phases; each ends with something to check before moving on.
    - Done (2026-12-07): 31 points. `tools/check_points.py` vs measured layout: only the decided snaps move (C7 0.110 mm; T4/T5 0.10°, T5 0.039 mm). Image: `docs/img/points-overlay.png`.
    - Keycap overlap check (same tool; caps are checked here, not as PCB courtyards, because courtyards have no height and would flag caps against neighbouring sockets). Min gap: Choc v1 17.5 × 16.5 and MBK 17.5 × 17.5: 1.55 mm; MX 18 × 18: 1.05 mm (19.05 grid). Thumbs are not the limit. Warn < 0.5 mm, fail on overlap.
 3. **Outline + PCB.** Tight outline, controller area, mounting holes, reversible nice!nano / Pro Micro, diodes, power switch, reset, JST battery (LiPo under the PCB) behind a solder jumper, RGB status LED, underglow, optional TRRS jack for wired QMK split (connect before USB). Pin map uses only the 18 Pro Micro pins (matrix 12 + status 3 + underglow 1 + split serial 1 = 17); serial on D0–D3.
-   - Proposal (2026-12-07, awaiting approval): `docs/img/placement.png` from `tools/render_placement.py` (ctrl_* points in `ergogen/config.yaml`). Outline 142 × 119 mm; 7 M2 holes found automatically (2 mm keep-out from switches, sockets, diodes, parts).
+   - Placement approved (2026-12-07): `docs/img/placement.png` from `tools/render_placement.py` (ctrl_* points in `ergogen/config.yaml`). Outline 142 × 119 mm; 7 M2 holes found automatically (2 mm keep-out from switches, sockets, diodes, parts).
    - Parts, through-hole first (decision 9):
 
      | Part | Package | Face | Notes |

@@ -43,6 +43,7 @@ Format: question → answer (date). Open items have no answer.
 12. Firmware → new zmk-config repo; port keymap from user's QMK branch (2026-12-07). QMK branch location **open**.
 13. Socket body check → courtyards in the footprint (DRC) + printed fit-test plate; no 3D models (2026-12-07).
 14. Keycap collision → separate keycap overlap check on Ergogen points in phase 2, not in the courtyard (2026-12-07).
+15. Phase 3 placement (`docs/img/placement.png`: controller above C7, east strip TRRS/PTC/R/reset/power, LED above C6, LiPo under C4–C7, 7 M2 holes) → approved (2026-12-07).
 
 ## Notes
 
