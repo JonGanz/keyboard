@@ -20,6 +20,7 @@ Goal: wireless split keyboard matching the key layout of `original.svg` (31 keys
 ## Run
 
 ```sh
+git submodule update --init       # ergogen/footprints/ceoloide
 npm install                       # ergogen 4.3.0
 python3 -m venv .venv && .venv/bin/pip install shapely manifold3d pyyaml
 npx ergogen ergogen -o build/main -d --clean
