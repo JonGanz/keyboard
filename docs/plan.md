@@ -14,6 +14,25 @@ Phases; each ends with something to check before moving on.
    - Done (2026-12-07): 31 points. `tools/check_points.py` vs measured layout: only the decided snaps move (C7 0.110 mm; T4/T5 0.10°, T5 0.039 mm). Image: `docs/img/points-overlay.png`.
    - Keycap overlap check (same tool; caps are checked here, not as PCB courtyards, because courtyards have no height and would flag caps against neighbouring sockets). Min gap: Choc v1 17.5 × 16.5 and MBK 17.5 × 17.5: 1.55 mm; MX 18 × 18: 1.05 mm (19.05 grid). Thumbs are not the limit. Warn < 0.5 mm, fail on overlap.
 3. **Outline + PCB.** Tight outline, controller area, mounting holes, reversible nice!nano / Pro Micro, diodes, power switch, reset, JST battery (LiPo under the PCB) behind a solder jumper, RGB status LED, underglow, optional TRRS jack for wired QMK split (connect before USB). Pin map uses only the 18 Pro Micro pins (matrix 12 + status 3 + underglow 1 + split serial 1 = 17); serial on D0–D3.
+   - Proposal (2026-12-07, awaiting approval): `docs/img/placement.png` from `tools/render_placement.py` (ctrl_* points in `ergogen/config.yaml`). Outline 142 × 119 mm; 7 M2 holes found automatically (2 mm keep-out from switches, sockets, diodes, parts).
+   - Parts, through-hole first (decision 9):
+
+     | Part | Package | Face | Notes |
+     |---|---|---|---|
+     | Diode ×31 | 1N4148 DO-35, 7.62 mm pitch | back | in the row gap north of each switch; silkscreen cathode on both faces |
+     | nice!nano v2 / Pro Micro | 2 × 12 header | top | above C7, USB north; reversible via solder jumpers (ceoloide `mcu_nice_nano`) |
+     | TRRS jack | PJ-320A | top | north edge, east of controller; VCC on tip, GND on sleeve |
+     | PTC fuse ~200 mA | radial THT | top | TRRS VCC |
+     | Resistor 220 Ω | axial THT, standing | top | TRRS serial |
+     | Reset | PTS636 THT tact | top | |
+     | Power switch | THT right-angle slide | top | east edge; part TBD (ceoloide has SMD only) |
+     | Status LED | 3 mm RGB, 4-pin THT | top | above C6; turned 180° on the right half, so no jumpers needed |
+     | LED resistors ×3 | axial THT, standing | top | |
+     | Battery connector | JST-PH S2B-PH-K THT | back | under controller; LiPo under the keys (C4–C7) |
+     | Battery jumper | solder jumper | back | bridge for nice!nano only (decision 3b) |
+     | Underglow | SK6812MINI-E | back | SMD only (no THT equivalent at this size); J-leads, easy |
+
+   - Pins (Pro Micro's 18): matrix 7 cols × 5 rows = 12 (thumbs on row 5, cols 3–7), status LED 3, underglow 1, TRRS serial 1 (D2/RX1); 1 spare.
 4. **Route.** KiCad 8 manual routing, DRC, gerbers. Order bare PCBs (JLCPCB).
 5. **Case (Choc).** OpenSCAD + BOSL2 from Ergogen DXF: integrated plate top, bottom with foam space and battery pocket, deployable tenting. Flag `controller = nice_nano | pro_micro` (USB-C vs micro-USB opening, TRRS opening, battery pocket only for nice!nano). Test-print a plate section first.
 6. **Firmware.** New zmk-config repo, shield for the reversible board (left/right overlays), physical layout from CSV, keymap ported from QMK branch, status-LED module.

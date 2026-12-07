@@ -65,3 +65,30 @@ points:
         t5:
       rows:
         thumb:
+    # Non-key parts (phase 3 proposal, docs/img/placement.png). One point per part; centre, Ergogen frame.
+    # Controller above C7, USB-C / micro-USB pointing north. Top face.
+    ctrl_mcu:
+      anchor: {ref: matrix_c7_home, shift: [0, 26.7]}
+    # Strip east of the controller, top face, north to south
+    ctrl_trrs:
+      anchor: {ref: ctrl_mcu, shift: [13.5, 10.6]}
+    ctrl_ptc:
+      anchor: {ref: ctrl_mcu, shift: [13.5, 1.2]}
+    ctrl_res_serial:
+      anchor: {ref: ctrl_mcu, shift: [13.5, -3.0]}
+    ctrl_reset:
+      anchor: {ref: ctrl_mcu, shift: [13.5, -8.4]}
+    ctrl_power:
+      anchor: {ref: ctrl_mcu, shift: [14.5, -16.4]}
+    # Status RGB LED (3 mm) + 3 resistors in the pocket above C6, top face
+    ctrl_led:
+      anchor: {ref: matrix_c6_num, shift: [6.5, 12.2]}
+    ctrl_led_res:
+      anchor: {ref: matrix_c6_num, shift: [-3.5, 12.2]}
+    # Back face: battery connector + solder jumper under the controller, LiPo under the keys
+    ctrl_jst:
+      anchor: {ref: ctrl_mcu, shift: [0, -11]}
+    ctrl_jumper:
+      anchor: {ref: ctrl_mcu, shift: [0, -3]}
+    ctrl_battery:
+      anchor: {ref: matrix_c5_home, shift: [14, -2]}

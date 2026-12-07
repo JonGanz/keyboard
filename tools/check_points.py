@@ -81,7 +81,7 @@ def load_points(path):
     with open(path) as f:
         raw = yaml.safe_load(f)
     return {name: {"x": float(p["x"]), "y": float(p["y"]), "r": float(p["r"]), "label": label(p["meta"]["colrow"])}
-            for name, p in raw.items()}
+            for name, p in raw.items() if not name.startswith("ctrl_")}  # ctrl_*: non-key parts
 
 
 
