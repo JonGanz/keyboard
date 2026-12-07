@@ -25,7 +25,7 @@ Phases; each ends with something to check before moving on.
      | PTC fuse ~200 mA | radial THT | top | TRRS VCC |
      | Resistor 220 Ω | axial THT, standing | top | TRRS serial |
      | Reset | PTS636 THT tact | top | |
-     | Power switch | THT right-angle slide | top | east edge; part TBD (ceoloide has SMD only) |
+     | Power switch | SK12D07VG4 THT right-angle slide, 4 mm lever | top | east edge (decision 19); footprint `local/power_switch_sk12d07` (on test board + fit-test print) |
      | Status LED | 3 mm RGB, 4-pin THT | top | above C6; turned 180° on the right half, so no jumpers needed |
      | LED resistors ×3 | axial THT, standing | top | |
      | Battery connector | JST-PH S2B-PH-K THT | back | under controller; LiPo under the keys (C4–C7) |
