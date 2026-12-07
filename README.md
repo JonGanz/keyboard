@@ -34,7 +34,9 @@ kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-foot
 
 ## Status (2026-12-07)
 
-- Done: research, layout extraction, interview, phase 1 footprint (`ergogen/footprints/local/switch_mx_choc_reversible.js`, default Choc v1 turned 180° + MX upright) passing `tools/pcb_clearance_check.py`.
-- Phase 1 KiCad DRC passes, incl. socket courtyards. Open: user prints `build/print/footprint-fit-test.stl` and checks switch/socket fit on both faces.
-- Phase 2 done: `ergogen/config.yaml` points match the layout, keycap check passes (`docs/img/points-overlay.png`). Next: phase 3 (outline + PCB).
-- Open with user: battery size, tenting mechanism, QMK branch location (`docs/decisions.md`, marked **open**).
+- Phase 1 done: universal footprint (`ergogen/footprints/local/switch_mx_choc_reversible.js`, Choc v1 turned 180° + MX upright, socket courtyards) passes clearance check + KiCad DRC. Open: user prints `build/print/footprint-fit-test.stl` to check switch/socket fit on both faces.
+- Phase 2 done: 31 key points in `ergogen/config.yaml`, keycap check passes (`docs/img/points-overlay.png`).
+- Phase 3 in progress: placement approved (`docs/img/placement.png`, decisions 15–18): nice!nano v2 / Pro Micro above C7, TRRS (serial, D2) + PTC + resistor + reset + power on the east edge, optional RGB status LED (wireless) above C6, LiPo 303759 under C4–C7, optional EC11 encoder 9 mm east of T5 (wired), 7 pinned M2 holes. Through-hole parts preferred. Part anchors = `ctrl_*` points.
+- Next: Ergogen PCB with real footprints (ceoloide submodule + local), pin map, then KiCad DRC; pick a through-hole power switch and draw its footprint.
+- Current QMK keymap extracted: `docs/keymap/`.
+- Open with user: confirm thumb mapping (`docs/keymap/img/keynames.png`); describe the lost numpad layer (left `c1_home` toggle); tenting mechanism (phase 5).
