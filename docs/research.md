@@ -60,3 +60,9 @@ Matrix needs 1 diode/key (1N4148W SOD-123).
 | Range | wider, older | Red/Brown/Blue/silent + third-party |
 
 Sources: https://blog.keeb.io/kailh-choc-v2-switch-comparison/, https://deskthority.net/wiki/Kailh_PG1353_series, https://showcase.beekeeb.com/choc-spaced-chocv2-keycaps/. Clicky v2 click-bar may need an extra hole (Deskthority). Clipping the v2 corner post: no community report found.
+
+## Status LED (2026-12-07)
+
+- `caksoylar/zmk-rgbled-widget` (main e6b4677, 2026-07-09): needs 3 GPIO LEDs (`led-red`/`led-green`/`led-blue` aliases, Zephyr `gpio-leds`); no addressable (WS2812/SK6812) support. PR #15 (WS2812) closed unmerged 2026-08-17.
+- Forks: `phsb5321/zmk-rgbled-widget` (WS2812 on its own strip/pin, `CONFIG_RGBLED_WIDGET_WS2812`); `awkannan/zmk-smart-rgbled-widget` (reuses the underglow strip, stale since 2025-03). Neither saves pins reliably, so the 3-GPIO RGB LED stays (decision 4a, 16).
+- nice!nano v2 on-board: orange charge LED (hardware), blue user LED (P0.15, not on the header). Both face the controller, hidden under the case top unless a window/light pipe is added.
