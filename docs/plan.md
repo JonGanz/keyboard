@@ -26,7 +26,7 @@ Phases; each ends with something to check before moving on.
      | Resistor 220 Ω | axial THT, standing | top | TRRS serial |
      | Reset | PTS636 THT tact | top | |
      | Power switch | SK12D07VG4 THT right-angle slide, 4 mm lever | top | east edge (decision 19); footprint `local/power_switch_sk12d07` (on test board + fit-test print) |
-     | Status LED | 3 mm RGB, 4-pin THT | top | above C6; turned 180° on the right half, so no jumpers needed |
+     | Status LED | 3 mm RGB, 4-pin THT, common cathode (resistors on the GPIO side) | top | above C6; turned 180° on the right half, so no jumpers needed |
      | LED resistors ×3 | axial THT, standing | top | |
      | Battery connector | JST-PH S2B-PH-K THT | back | under controller; LiPo under the keys (C4–C7) |
      | Battery jumper | solder jumper | back | bridge for nice!nano only (decision 3b) |
@@ -35,6 +35,35 @@ Phases; each ends with something to check before moving on.
    - Encoder (decision 18): optional EC11 at `ctrl_encoder`, 9 mm east of T5; T5 diode at key-local (−2.0, +8.75) instead of (0, +8.7). Mounting holes pinned as `ctrl_hole_*` points; `tools/render_placement.py` checks them (all clear, min +0.00 mm beyond the 2 mm keep-out).
    - Pins: approved map in `layout/pin_map.yaml` (decision 20); image `docs/img/pin-map.png`, table `docs/pin-map.md` (`tools/render_pin_map.py`).
    - Stage A done (2026-12-07), `ergogen/config.yaml` pcbs.main: outline, 31 switches (nets COLn / `<key>_A`), 31 diodes (`<key>_A` to ROWn; `local/diode_tht_do35_reversible`: plated 0.9 mm holes, 7.62 mm pitch, body + cathode band on both silk layers; key-local (0, +8.7), T5 (−2.0, +8.75)), 7 NPTH M2 holes. Outline: Ergogen/makerjs cannot build it from operations (unions of touching shapes, inward offset fail), so `tools/gen_outline.py` writes it as a polygon from `render_placement.py`; `tools/check_outline.py` measures 0.023 mm Hausdorff. Images `docs/img/pcb-front.png`, `pcb-back.png` (`tools/render_pcb.sh`). Finding: Choc outer pads (±9.575 mm) were not in the hole keep-out; `ctrl_hole_6` (48.0, 38.7) overlaps the C3-top pad → moved to (49.0, 36.2) (decision 21), pads now in the keep-out. Stage B: controller, TRRS, LED, power, reset, JST, encoder, underglow.
+   - Stage B done (2026-12-07), `ergogen/config.yaml` pcbs.main, nets from `layout/pin_map.yaml`:
+
+     | Ref | Footprint | Nets / notes |
+     |---|---|---|
+     | MCU1 | `ceoloide/mcu_nice_nano`, reversible, `reverse_mount: false`, `only_required_jumpers`, labels = pin names (F4, D3 ...) | west = RAW column on the left half; ceoloide instruction silk off |
+     | TRRS1 | `ceoloide/trrs_pj320a`, reversible + symmetric | tip (and ring 1, shorted by the footprint) `TRRS_VCC`, ring 2 `TRRS_SERIAL`, sleeve GND; origin shifted to the body's north edge, barrel sticks out of the north edge |
+     | F1, R1 | `local/passive_tht_2pin` | PTC 5.08 mm radial `VCC`-`TRRS_VCC`; 220 ohm standing `SERIAL`-`TRRS_SERIAL` |
+     | RST1 | `ceoloide/reset_switch_tht_top`, turned 90° | GND-RST |
+     | JST1 | `ceoloide/battery_connector_jst_ph_2`, reversible | `BAT_P`, GND; body on the case-floor face, bridge the jumper pair on the other face |
+     | JP1 | `local/solder_jumper` | `BAT_P` - `BAT_SW`, open: bridge for nice!nano only (decision 3b) |
+     | PWR1 | `local/power_switch_sk12d07` | common `BAT_SW`, ON throw `RAW` |
+     | LED1 + RLR1/RLG1/RLB1 | `local/led_rgb_3mm_tht` (common cathode), `local/passive_tht_2pin` | GPIO `LED_x` - resistor - `LED_x_K` - LED; common on GND; lead pitch 1.7 mm (parameter, check the part) |
+     | RE1 | `ceoloide/rotary_encoder_ec11_ec12`, reversible | A `LED_R`, C `LED_G`, common B `GND`, push S1 `COL7`, S2 `t5_thumb_A` |
+     | UG1-5 | `local/led_sk6812mini_e_underglow` (ceoloide copy without the Edge.Cuts window), reversible, back face | VCC, GND, chain `UNDERGLOW` > `UG_1` ... `UG_5`; count/positions: proposal `docs/img/underglow.png` (`tools/underglow_positions.py`), 5 LEDs |
+
+   - Moves from the approved placement (real pads are bigger than the part rectangles): reset +1.55 mm, serial resistor +1.64 mm, PTC +0.70 mm (all north, east strip: reset pads sit 6.5 mm apart and met the power switch leg); JST +2.4 mm north (mating plug zone met the C7-home diode); LED resistors +0.3 mm east, spaced 3.0 mm, standing along Y. `ctrl_encoder` rotation 30 → 120 in T5's frame (EC11 square to the board, pins east; 30 left the pads on T5's holes). Outline 142.81 → 144.86 mm wide (+2.05 mm east: EC11 pins), height unchanged; `render_placement.PARTS` sizes now cover real pad extents (PTC 5.7 wide, LED resistors 7.6 × 3.4, encoder 13 × 16.1). No keys or holes moved.
+   - Checks (2026-12-07): `tools/pcb_clearance_check.py` 781 pads, min hole/hole 0.391, hole/copper 0.273, copper/copper 0.153 (deliberate 0.15 mm gap of the ceoloide JST jumper pads, pad-local clearance); `kicad-cli pcb drc`: 62 copper_edge_clearance + 62 hole_to_hole (accepted), 87 lib_footprint_issues (`local`/`ceoloide` library not configured), 326 unconnected (unrouted), nothing else; `tools/check_nets.py` 0 failures (matrix counts, controller pins both halves, parts, RAW/BAT path, polarity). Test board output byte-identical.
+   - Polarity per half (`tools/check_nets.py` checks the nets; the assembly rule makes the right half correct):
+
+     | Part | Left half | Right half (board flipped) | Assembly rule |
+     |---|---|---|---|
+     | nice!nano / Pro Micro | module on F, components toward the PCB, USB north, RAW pin west; rows 1-4: bridge the F jumper pads (straight) | module on B (top after flipping), RAW pin east in board frame; rows 1-4: bridge the B jumper pads (crossed); rows 5-12 swap columns, firmware pin list per half (`docs/pin-map.md`) | bridge the 8 jumper pads on the module's own face before fitting the module (ceoloide intends the opposite face; the approved top-face, components-down layout puts them under the module); silk labels on each face are the pin names of a module fitted on that face |
+     | TRRS PJ-320A | symmetric footprint: tip/ring 1 VCC, ring 2 SERIAL, sleeve GND | identical | none; fit from the top face, cable out north |
+     | PTC, resistors, reset, solder jumper | not polarized | same | none |
+     | JST-PH S2B-PH-K | body on B (floor side), bridge the F jumper pair; seen from the body: -1 mm GND, +1 mm BAT_P | body on F (floor side), bridge the B jumper pair; same view | bridge before fitting the controller (F pair lies under it); match the LiPo lead polarity to the connector once; the other pair gives reversed polarity |
+     | Power switch SK12D07VG4 | pin 1 (ON throw) in the RAW hole, ON at the north end | part turned so the lever still faces the edge: physical pin 3 lands in the RAW hole, lever toward the north end is ON again | none; silk "ON" valid on both faces |
+     | RGB LED 3 mm | insert from F, flat edge west (silk), common cathode square pad | insert from B, turned 180° (flat edge east as seen from B) | turn 180° on the right half (decision 15); silk on both faces |
+     | EC11 encoder | A = LED_R, C = LED_G | A and C swap sides (common B stays centre); push switch symmetric | firmware: swap the two encoder pins on the right half; no hardware change |
+     | SK6812MINI-E | mount on B | mount on F | footprint reversible (vias join both pad sets); pin-1 marker on both faces; LED shines away from the board on both halves |
 4. **Route.** KiCad 8 manual routing, DRC, gerbers. Order bare PCBs (JLCPCB).
 5. **Case (Choc).** OpenSCAD + BOSL2 from Ergogen DXF: integrated plate top, bottom with foam space and battery pocket, deployable tenting. Flag `controller = nice_nano | pro_micro` (USB-C vs micro-USB opening, TRRS opening, battery pocket only for nice!nano). Test-print a plate section first.
 6. **Firmware.** New zmk-config repo, shield for the reversible board (left/right overlays), physical layout from CSV, keymap ported from `docs/keymap/keymap.yaml` (QMK `handwired/dowhiletrue`), status-LED module.

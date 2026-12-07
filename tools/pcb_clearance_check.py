@@ -3,6 +3,7 @@
 Usage: .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb [--svg out.svg]
 Needs shapely (.venv). Checks every pad pair across all footprints:
   hole/hole, hole/copper (any layer), copper/copper (same layer, different net).
+A pad's own (clearance X) overrides the limit for pairs it is in. Custom SMD pads include their gr_poly primitives.
 Exit code 1 if any pair is below its limit. Optional SVG shows F.Cu, B.Cu and holes.
 """
 import math
@@ -11,6 +12,7 @@ import sys
 
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
 
 LIMITS = {"hole/hole": 0.25, "hole/copper": 0.2, "copper/copper": 0.2}
 # Reversible MX: each 3 mm pin hole overlaps its mirrored twin by 0.16 mm (figure-8 cut), standard practice.
@@ -51,8 +53,9 @@ def check(pads):
                     pairs.append(("copper/copper", a["copper"][layer], b["copper"][layer]))
             for kind, ga, gb in pairs:
                 gap = ga.distance(gb) if not ga.intersects(gb) else -ga.intersection(gb).area
+                limit = min([LIMITS[kind]] + [p["clearance"] for p in (a, b) if p["clearance"] is not None])
                 minimum[kind] = min(minimum[kind], gap)
-                if gap < LIMITS[kind]:
+                if gap < limit:
                     findings.append((kind, gap, a, b))
     return findings, accepted, minimum
 
@@ -99,11 +102,23 @@ def pad_shape(shape, w, h, extra):
         half = (max(w, h) - min(w, h)) / 2
         line = LineString([(-half, 0), (half, 0)] if w >= h else [(0, -half), (0, half)])
         return line.buffer(r, quad_segs=32) if half > 0 else Point(0, 0).buffer(r, quad_segs=32)
+    if shape == "custom":
+        return custom_shape(w, h, extra)
     chamfer = first(extra, "chamfer")
     ratio = first(extra, "chamfer_ratio")
     if chamfer and ratio:
         return chamfered_rect(w, h, float(ratio[1]), chamfer[1:])
     return box(-w / 2, -h / 2, w / 2, h / 2)
+
+
+def custom_shape(w, h, pad):
+    """Custom SMD pad: anchor box plus the filled gr_poly primitives (ceoloide jumper chevrons, JST jumpers)."""
+    shapes = [box(-w / 2, -h / 2, w / 2, h / 2)]
+    primitives = first(pad, "primitives")
+    for poly in find(primitives, "gr_poly") if primitives else []:
+        pts = [(float(xy[1]), float(xy[2])) for xy in find(first(poly, "pts"), "xy")]
+        shapes.append(Polygon(pts).buffer(0))
+    return unary_union(shapes)
 
 
 def parse(text):
@@ -160,7 +175,8 @@ def read_pads(path):
                     elif layer == "*.Cu":
                         copper = {"F.Cu": copper_shape, "B.Cu": copper_shape}
             net = first(pad, "net")
-            pads.append({"fp": ref, "num": num, "x": cx, "y": cy, "hole": hole, "radius": radius, "copper": copper,
+            override = first(pad, "clearance")  # local pad clearance, e.g. the deliberate 0.15 mm gap of the JST solder jumpers
+            pads.append({"clearance": float(override[1]) if override else None, "fp": ref, "num": num, "x": cx, "y": cy, "hole": hole, "radius": radius, "copper": copper,
                          "net": net[2] if net and len(net) > 2 else None})
     return pads
 
