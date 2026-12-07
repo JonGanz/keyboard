@@ -1,0 +1,48 @@
+# Research summary (Dec 2026)
+
+## Ergogen
+
+- Version: npm `ergogen` 4.3.0 (2026-12-02). No v5. Docs: https://docs.ergogen.xyz. Guide: https://flatfootfox.com/ergogen-introduction/
+- Config sections: `units`, `points`, `outlines`, `pcbs`, `cases`.
+- Units: `U`=19.05, `u`=19 (MX); `cx`=18, `cy`=17 (Choc).
+- Exact placement: one zone (or column) per irregular key with `anchor: {shift: [x, y], rotate: r}`. Our layout fits normal zones (stagger per column) plus a thumb zone with per-key rotation.
+- SVG y is down, Ergogen y is up. `layout/keys_left.csv` is already converted.
+- Split: `mirror` on the zones generates the right half.
+- PCB output: unrouted `.kicad_pcb` only (no schematic). Route manually in KiCad, or use Freerouting.
+- Footprints: `ceoloide/ergogen-footprints` (git submodule). Needs KiCad 8 template and `meta.engine: 4.1.0`+. Has MX/Choc hotswap, nice!nano, SuperMini nRF52840, JST-PH battery, power/reset switches, nice!view, EC11, mounting holes. No XIAO BLE footprint.
+- Reversible single PCB (both halves from one design) supported by ceoloide footprints.
+- Case output: `.jscad` extrusions only (basic). Better: export DXF outlines, build case in CadQuery/OpenSCAD/FreeCAD/Fusion.
+
+## ZMK
+
+- Latest release v0.3.0 (2025-08), Zephyr 4.1. Hardware model v2 board names: `nice_nano//zmk`, `xiao_ble//zmk`.
+- Custom shield lives in a zmk-config repo (from `unified-zmk-config-template`) under `boards/shields/<name>/`: `Kconfig.shield`, `Kconfig.defconfig`, `<name>.dtsi`, `_left/_right.overlay`, `.keymap`, `.zmk.yml`.
+- Kscan: GPIO matrix (`col2row` + diodes) or direct GPIO.
+- Physical layout node (x, y, rot per key) is required for ZMK Studio (runtime remap). Generate from the CSV.
+- GitHub Actions builds `.uf2` per half.
+- Split: left = central by default. Optional dongle makes both halves peripherals (better battery).
+- Displays (nice!view) still "proof of concept" in docs.
+
+## Pin budget for 31 keys/half
+
+| Option | GPIO needed | Fits |
+|---|---|---|
+| Direct wiring | 31 | nothing common |
+| Matrix 5×7 | 12 | nice!nano (~18–20 GPIO), SuperMini clone; XIAO BLE (11) only with underside pads |
+| Matrix 4×8 | 12 | same |
+
+Matrix needs 1 diode/key (1N4148W SOD-123).
+
+## Hardware
+
+- MX: standard height, widest switch/keycap choice. Matches current board.
+- Choc v1: low profile, 18×17 spacing (would change layout). Choc v2: 18×18, MX keycaps.
+- Battery: LiPo 301230 (110 mAh) to 502030 (250 mAh), JST-PH 2.0; check polarity.
+- Power: slide switch on battery +. Reset: tact switch.
+- Fab: JLCPCB/PCBWay. Hotswap sockets and diodes can be PCBA'd; controller hand-soldered.
+
+## Case (unverified, community knowledge; check before relying)
+
+- Sound: wall thickness, cavity and mounting matter more than material. Suggested: 2.5 mm walls, high infill at plate, PETG/ASA, 1–2 mm foam under PCB (relief for sockets), many PCB standoffs, silicone feet. Choc plate ~1.2–1.5 mm at cutouts.
+- Deployable tenting options: magnets + printed wedges/legs; 1/4"-20 heat-set insert + mini tripod; splitkb tenting puck; flip-out printed legs (PETG); screw-in legs (small angles only).
+- OpenSCAD: `import()` Ergogen DXF, `offset`, `linear_extrude`; BOSL2 for rounding, screw holes, insert bosses. Limits: fillets on arbitrary outlines, no STEP export. Use the Manifold backend for speed. Alternatives: build123d/CadQuery (true fillets, STEP).

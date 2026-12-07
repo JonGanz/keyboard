@@ -1,0 +1,12 @@
+<html><body><div id=o></div><script>
+fetch('orig.svg').then(r=>r.text()).then(t=>{
+ document.body.insertAdjacentHTML('beforeend',t);
+ const svg=document.querySelector('svg');
+ const layer=document.getElementById('layer3');
+ const out=[];
+ const pts=(p)=>{const m=p.getCTM(), root=svg.getCTM().inverse(), M=root.multiply(m);const L=p.getTotalLength();const a=[];for(let i=0;i<=200;i++){const q=p.getPointAtLength(L*i/200);const r=new DOMPoint(q.x,q.y).matrixTransform(M);a.push([r.x,r.y]);}return a;};
+ [...layer.querySelectorAll('path'),...document.getElementById('layer5').querySelectorAll('path')].forEach(p=>{const s=p.getAttribute('style')||'';const c=(s.match(/stroke:(#[0-9a-f]+)/)||[])[1];out.push({id:p.id,c,pts:pts(p)});});
+ document.getElementById('o').textContent=JSON.stringify(out);
+ document.querySelector('svg').remove();
+});
+</script></body></html>
