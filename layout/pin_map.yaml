@@ -1,0 +1,55 @@
+# Pin map proposal (phase 3). Source of truth for the PCB nets and the firmware pin lists.
+#
+# Controller: Pro Micro footprint (nice!nano v2 or Pro Micro clone), top face, MCU facing the PCB, USB north.
+# Positions are seen from the top of the LEFT half: west column faces the keys, east column faces the
+# TRRS / reset / power strip. Row 1 is next to USB.
+#
+# Reversible board (ceoloide mcu_nice_nano, reversible, only_required_jumpers): rows 1-4 have solder
+# jumpers, so their pins are the same on both halves. Rows 5-12 are not jumpered: on the right half each
+# position reaches the controller pin of the opposite column (west <-> east), so the firmware gets a
+# per-half pin list. GPIO names below are the left half; the tool derives the right half.
+
+controller:
+  # [west pin, east pin, west net, east net] per row, left half. Pin names: Pro Micro (AVR).
+  - [RAW, D3, RAW, UNDERGLOW]
+  - [GND, D2, GND, SERIAL]
+  - [RST, GND, RST, GND]
+  - [VCC, GND, VCC, GND]
+  - [F4, D1, ROW1, LED_B]      # D1 = I2C SDA: OLED on wired Pro Micro builds (left half only)
+  - [F5, D0, ROW2, SPARE]      # D0 = I2C SCL: OLED on wired Pro Micro builds (left half only)
+  - [F6, D4, ROW3, LED_R]      # wired builds: encoder A
+  - [F7, C6, ROW4, LED_G]      # wired builds: encoder B
+  - [B1, D7, ROW5, COL1]
+  - [B3, E6, COL7, COL2]
+  - [B2, B4, COL6, COL3]
+  - [B6, B5, COL5, COL4]
+
+# Matrix: col2row, one diode per key. ROW1 = number row ... ROW4 = bottom row, ROW5 = thumbs.
+rows:
+  num: ROW1
+  top: ROW2
+  home: ROW3
+  bottom: ROW4
+  thumb: ROW5
+cols:
+  c1: COL1
+  c2: COL2
+  c3: COL3
+  c4: COL4
+  c5: COL5
+  c6: COL6
+  c7: COL7
+  # Thumbs share the thumb row and take columns 3-7, west to east. The optional encoder's push switch
+  # replaces T5 (decision 18), so it is ROW5 x COL7.
+  t1: COL3
+  t2: COL4
+  t3: COL5
+  t4: COL6
+  t5: COL7
+
+# Pins shared between optional parts; populate one of each pair.
+shared:
+  LED_R: encoder A (wired builds)
+  LED_G: encoder B (wired builds)
+  LED_B: OLED SDA (wired Pro Micro builds, left half)
+  SPARE: OLED SCL (wired Pro Micro builds, left half)
