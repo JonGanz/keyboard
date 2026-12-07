@@ -37,6 +37,7 @@ Format: question → answer (date). Open items have no answer.
 11. CAD → OpenSCAD (user has some experience) unless it falls short (2026-12-07). User also considering SolidCraft (open-source Rust parametric CAD, early development, has an MCP server for Claude Code).
 12. Firmware → new zmk-config repo; port keymap from user's QMK branch (2026-12-07). QMK branch location **open**.
 13. Socket body check → courtyards in the footprint (DRC) + printed fit-test plate; no 3D models (2026-12-07).
+14. Keycap collision → separate keycap overlap check on Ergogen points in phase 2, not in the courtyard (2026-12-07).
 
 ## Notes
 

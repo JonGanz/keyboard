@@ -1,0 +1,67 @@
+# Split keyboard, left half (right half = same reversible PCB, flipped).
+# Key positions from layout/keys_left.csv, snapped per docs/decisions.md 5:
+#   column 7 on the 19.05 grid, T4/T5 at exactly -30°.
+# Origin: centre of column 1, bottom row. Ergogen frame: y up, rotation CCW+.
+meta:
+  engine: 4.1.0
+  name: split_keyboard
+units:
+  kx: U
+  ky: U
+points:
+  zones:
+    matrix:
+      key: {spread: kx, padding: ky}
+      columns:
+        c1:
+        c2:
+        c3:
+          key.stagger: 0.25 ky
+        c4:
+          key.stagger: 0.125 ky
+        c5:
+          key.stagger: -0.125 ky
+        c6:
+          key.stagger: -0.125 ky
+        c7:
+          # 2 keys, 0.5U below column 6 rows home/top
+          key.stagger: 0.5 ky
+          rows:
+            top.skip: true
+            num.skip: true
+      rows:
+        bottom:
+        home:
+        top:
+        num:
+    # T1, T2: 1.25U below and 0.5U right of columns 3/4
+    thumb:
+      key: {spread: kx}
+      anchor: {shift: [2.5 kx, -1 ky]}
+      columns:
+        t1:
+        t2:
+          key.stagger: 0.125 ky
+      rows:
+        thumb:
+    # T3: tilted -15°, position as measured
+    thumb_tilt:
+      anchor: {shift: [87.27, -21.28], rotate: -15}
+      columns:
+        t3:
+      rows:
+        thumb:
+    # T4: -30°, position as measured
+    thumb_fan:
+      anchor: {shift: [106.80, -29.72], rotate: -30}
+      columns:
+        t4:
+      rows:
+        thumb:
+    # T5: 1U above T4 along T4's column
+    thumb_fan_top:
+      anchor: {ref: thumb_fan_t4_thumb, shift: [0, ky]}
+      columns:
+        t5:
+      rows:
+        thumb:
