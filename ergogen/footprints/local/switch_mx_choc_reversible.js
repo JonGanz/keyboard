@@ -24,6 +24,9 @@
 //   center_hole_diameter: default 4.1 (MX centre post 4.0; Choc v1 centre post fits)
 //   post_hole_diameter: default 1.9 (MX pegs at ±5.08; Choc v1 posts at ±5.5 merge into one slot at 0°/180°)
 //   include_labels: default true, adds "MX" / "CHOC" silkscreen next to the sockets on both faces
+//   include_courtyards: default true, adds hotswap socket body outlines on F.CrtYd / B.CrtYd so
+//     KiCad DRC flags sockets of neighbouring keys that collide. MX and Choc outlines of one key
+//     overlap each other; only one socket type is populated per build
 //   include_keycap: default false, adds 18x18 keycap outline on Dwgs.User
 
 const MX_HOLES = [[-3.81, -2.54], [2.54, -5.08]]
@@ -45,6 +48,22 @@ const CHOC_V2_POST = [-5, 5.15]
 const CHOC_V2_POST_DIAMETER = 1.6
 const CHOC_V2_CENTER_DIAMETER = 5.0
 
+// Socket body courtyards (back face, pins north), from perigoso/keyswitch-kicad-library
+// SW_Hotswap_Kailh_MX_1.00u and SW_Hotswap_Kailh_Choc_V1_1.00u (B.CrtYd, arcs as 4 segments).
+const MX_SOCKET_COURTYARD = [
+  [-6, -4.8], [-5.848, -5.565], [-5.414, -6.214], [-4.765, -6.648], [-4, -6.8], [4.8, -6.8],
+  [4.8, -2.8], [-0.3, -2.8], [-1.065, -2.648], [-1.714, -2.214], [-2.148, -1.565], [-2.3, -0.8],
+  [-6, -0.8],
+]
+const CHOC_SOCKET_COURTYARD = [
+  [7.452, -2.402], [7.752, -2.402], [7.752, -1.248], [3.55, -1.248], [3.211, -1.312],
+  [2.903, -1.503], [2.687, -1.794], [2.599, -2.111], [2.45, -2.65], [2.136, -3.071],
+  [1.691, -3.348], [1.159, -3.448], [-1.523, -3.448], [-2.452, -4.377], [-2.452, -7.523],
+  [-1.523, -8.452], [1.278, -8.452], [1.712, -8.366], [2.081, -8.119], [2.652, -7.548],
+  [2.652, -7.292], [2.733, -6.885], [2.953, -6.553], [3.285, -6.333], [3.692, -6.252],
+  [6.492, -6.252], [6.85, -6.181], [7.168, -5.968], [7.381, -5.65], [7.452, -5.292],
+]
+
 module.exports = {
   params: {
     designator: 'S',
@@ -53,6 +72,7 @@ module.exports = {
     choc_v2_post_holes: true,
     center_hole_diameter: 4.1,
     post_hole_diameter: 1.9,
+    include_courtyards: true,
     include_labels: true,
     include_keycap: false,
     from: undefined,
@@ -148,6 +168,17 @@ module.exports = {
       label('CHOC', rot([0, -8.6]), face),
     ])
 
+    const courtyard = (points, face) =>
+      `(fp_poly (pts ${points.map(([x, y]) => `(xy ${fmt(x)} ${fmt(y)})`).join(' ')}) (stroke (width 0.05) (type solid)) (fill none) (layer "${face}.CrtYd"))`
+
+    const choc_socket = CHOC_SOCKET_COURTYARD.map(rot)
+    const courtyards = !p.include_courtyards ? [] : [
+      courtyard(MX_SOCKET_COURTYARD, 'B'),
+      courtyard(choc_socket, 'B'),
+      courtyard(MX_SOCKET_COURTYARD.map(mirror), 'F'),
+      courtyard(choc_socket.map(mirror), 'F'),
+    ]
+
     const keycap = !p.include_keycap ? '' :
       `(fp_rect (start -9 -9) (end 9 9) (layer "Dwgs.User") (stroke (width 0.15) (type solid)) (fill none))`
 
@@ -160,6 +191,7 @@ module.exports = {
     ${holes.join('\n    ')}
     ${pads.join('\n    ')}
     ${labels.join('\n    ')}
+    ${courtyards.join('\n    ')}
     ${keycap}
   )
   `
