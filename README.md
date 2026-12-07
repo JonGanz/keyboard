@@ -28,6 +28,11 @@ npm install                       # ergogen 4.3.0
 python3 -m venv .venv && .venv/bin/pip install shapely manifold3d pyyaml
 npx ergogen ergogen -o build/main -d --clean
 .venv/bin/python tools/check_points.py build/main/points/points.yaml layout/keys_left.csv --svg docs/img/points-overlay.svg
+.venv/bin/python tools/gen_outline.py build/main/points/points.yaml ergogen/config.yaml   # only after changing points / part sizes
+.venv/bin/python tools/check_outline.py build/main/points/points.yaml build/main/outlines/board.dxf
+.venv/bin/python tools/pcb_clearance_check.py build/main/pcbs/main.kicad_pcb
+kicad-cli pcb drc --severity-all -o build/main/drc.rpt build/main/pcbs/main.kicad_pcb
+tools/render_pcb.sh build/main/pcbs/main.kicad_pcb   # docs/img/pcb-front|back.svg/.png
 npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
 kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-footprint/pcbs/test.kicad_pcb
@@ -41,6 +46,7 @@ kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-foot
 - Phase 2 done: 31 key points in `ergogen/config.yaml`, keycap check passes (`docs/img/points-overlay.png`).
 - Phase 3 in progress: placement approved (`docs/img/placement.png`, decisions 15–18): nice!nano v2 / Pro Micro above C7, TRRS (serial, D2) + PTC + resistor + reset + power on the east edge, optional RGB status LED (wireless) above C6, LiPo 303759 under C4–C7, optional EC11 encoder 9 mm east of T5 (wired), 7 pinned M2 holes. Through-hole parts preferred. Part anchors = `ctrl_*` points.
 - Pin map approved (decision 20, `docs/img/pin-map.png`).
-- Next: Ergogen PCB with real footprints (ceoloide submodule + local) and the pin map nets, then KiCad DRC; power switch picked (SK12D07VG4, decision 19); footprint `ergogen/footprints/local/power_switch_sk12d07.js` on the test board, passes clearance check + DRC; `ctrl_power` rotated -90 (lever east), real body + pins in `docs/img/placement.png`.
+- PCB stage A (2026-12-07): `build/main/pcbs/main.kicad_pcb` = outline (generated polygon from `tools/gen_outline.py`, 0.02 mm from the approved one) + 31 reversible switches + 31 reversible THT DO-35 diodes (`local/diode_tht_do35_reversible`) + 7 NPTH M2 holes, matrix nets per `layout/pin_map.yaml`; images `docs/img/pcb-front.png`, `pcb-back.png`. Open: `ctrl_hole_6` hits the Choc outer pad of C3 top (needs a new spot, see plan).
+- Next: stage B (controller, TRRS, LED, power, ...) with real footprints (ceoloide submodule + local) and the pin map nets, then KiCad DRC; power switch picked (SK12D07VG4, decision 19); footprint `ergogen/footprints/local/power_switch_sk12d07.js` on the test board, passes clearance check + DRC; `ctrl_power` rotated -90 (lever east), real body + pins in `docs/img/placement.png`.
 - Current QMK keymap extracted: `docs/keymap/`.
 - Open with user: confirm thumb mapping (`docs/keymap/img/keynames.png`); describe the lost numpad layer (left `c1_home` toggle); tenting mechanism (phase 5).
