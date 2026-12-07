@@ -1,8 +1,9 @@
 """Printable fit-test plate from footprints on a .kicad_pcb: holes cut through, pads engraved.
 
 Usage: .venv/bin/python tools/footprint_print_stl.py build/test-footprint/pcbs/test.kicad_pcb out.stl
-           [--refs S1,S3] [--thickness 1.6] [--hole-comp 0.15] [--pad-depth 0.3] [--svg preview.svg]
-Needs shapely + manifold3d (.venv). The plate covers each footprint's 19.05 mm cell plus 1.5 mm.
+           [--refs S1,S3,PWR1] [--thickness 1.6] [--hole-comp 0.15] [--pad-depth 0.3] [--svg preview.svg]
+Needs shapely + manifold3d (.venv). The plate covers each key footprint's 19.05 mm cell plus 1.5 mm, and
+each other footprint's pads plus 3 mm. A key footprint has a round centre hole of at least 3 mm.
 Top face of the STL = PCB front (F.Cu pads, arrow pointing to the MX pins); bottom face = PCB back (B.Cu pads).
 --hole-comp widens every hole by that many mm, since FDM prints holes undersize.
 """
@@ -19,7 +20,9 @@ from shapely.ops import unary_union
 from pcb_clearance_check import read_pads
 
 CELL = 19.05
+KEY_CENTRE_MIN_DIAMETER = 3.0
 MARGIN = 1.5
+PART_MARGIN = 3.0
 ARROW = Polygon([(-0.9, 0), (0.9, 0), (0, -1.6)])  # points north (y down)
 
 
@@ -37,19 +40,27 @@ def cross_section(geom):
     return m3d.CrossSection.batch_boolean(sections, m3d.OpType.Add) if sections else m3d.CrossSection()
 
 
-def footprint_centres(pads, refs):
+def key_centres(pads, refs):
+    """Centre hole of each key footprint (largest round hole, at least KEY_CENTRE_MIN_DIAMETER)."""
     centres = {}
     for ref in refs:
         own = [p for p in pads if p["fp"] == ref and p["radius"]]
         if not own:
-            raise SystemExit(f"footprint {ref}: no centre hole found")
-        centre = max(own, key=lambda p: p["radius"])  # largest round hole is the centre hole
-        centres[ref] = (centre["x"], centre["y"])
+            continue
+        centre = max(own, key=lambda p: p["radius"])
+        if 2 * centre["radius"] >= KEY_CENTRE_MIN_DIAMETER:
+            centres[ref] = (centre["x"], centre["y"])
     return centres
 
 
+def part_area(pads, ref):
+    """Bounding box of a non-key footprint's pads and holes, plus PART_MARGIN."""
+    geoms = [g for p in pads if p["fp"] == ref for g in [*p["copper"].values(), p["hole"]] if g is not None]
+    return box(*unary_union(geoms).bounds).buffer(PART_MARGIN, join_style="mitre")
+
+
 def main(pcb_path, stl_path, args):
-    refs = arg(args, "--refs", "S1,S3").split(",")
+    refs = arg(args, "--refs", "S1,S3,PWR1").split(",")
     thickness = float(arg(args, "--thickness", 1.6))
     hole_comp = float(arg(args, "--hole-comp", 0.15))
     pad_depth = float(arg(args, "--pad-depth", 0.3))
@@ -60,10 +71,15 @@ def main(pcb_path, stl_path, args):
     missing = set(refs) - {p["fp"] for p in pads}
     if missing:
         raise SystemExit(f"footprints not found: {', '.join(sorted(missing))}")
-    centres = footprint_centres(pads, refs)
+    centres = key_centres(pads, refs)
+    if not centres:
+        raise SystemExit("no key footprint among --refs; the plate needs at least one")
 
     plate = unary_union([box(x - CELL / 2, y - CELL / 2, x + CELL / 2, y + CELL / 2) for x, y in centres.values()])
     plate = plate.buffer(MARGIN, join_style="mitre")
+    plate = unary_union([plate, *(part_area(pads, ref) for ref in refs if ref not in centres)])
+    if plate.geom_type != "Polygon":
+        raise SystemExit("footprints do not form one connected plate; pick refs that touch")
     holes = unary_union([p["hole"].buffer(hole_comp / 2, quad_segs=32) for p in pads if p["hole"] is not None])
     back = unary_union([p["copper"]["B.Cu"] for p in pads if "B.Cu" in p["copper"]]).difference(holes)
     front = unary_union([p["copper"]["F.Cu"] for p in pads if "F.Cu" in p["copper"]]).difference(holes)

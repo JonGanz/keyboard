@@ -1,4 +1,5 @@
 # Phase 1 test: universal reversible MX + Choc v1 footprint on a small grid, incl. a rotated key.
+# Plus the SK12D07 power switch below S1/S3, lever pointing south (decision 19).
 meta:
   engine: 4.1.0
   name: footprint_test
@@ -21,6 +22,12 @@ points:
         t:
       rows:
         only:
+    power:
+      anchor: {ref: matrix_a_bottom, shift: [0.5U, -0.5U - 5], rotate: 180}
+      columns:
+        sw:
+      rows:
+        only:
 outlines:
   board:
     - what: rectangle
@@ -35,8 +42,14 @@ pcbs:
     footprints:
       switch:
         what: local/switch_mx_choc_reversible
-        where: true
+        where: /^(matrix|thumb)_/
         params:
           from: "{{colrow}}_C"
           to: "{{colrow}}_R"
           include_keycap: true
+      power_switch:
+        what: local/power_switch_sk12d07
+        where: power_sw_only
+        params:
+          from: BAT_P
+          to: RAW
