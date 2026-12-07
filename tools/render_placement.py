@@ -31,6 +31,10 @@ CHOC_SOCKET_TURNED = [(-x, -y) for x, y in [
     (7.752, -2.402), (7.752, -1.248), (3.55, -1.248), (2.6, -2.1), (1.159, -3.448), (-1.523, -3.448),
     (-2.452, -4.377), (-2.452, -7.523), (-1.523, -8.452), (1.278, -8.452), (2.652, -7.548),
     (3.692, -6.252), (6.492, -6.252), (7.452, -5.292)]]
+# Power switch SK12D07VG4 in its footprint frame (Ergogen y up, lever north): pins and frame legs on the y = 0 line,
+# 2.2 mm behind the body front face (power_switch_sk12d07.js); body is therefore centred on that line.
+POWER_PINS = [(-2.0, 0.0), (0.0, 0.0), (2.0, 0.0)]
+POWER_LEGS = [(-4.15, 0.0), (4.15, 0.0)]
 DIODE = (0.0, 8.7, 10.0, 2.4)  # x, y (Ergogen, north of the switch), w, h incl. pads at 7.62 mm pitch
 
 # name: (w, h, face, label); face "top" or "bottom"
@@ -40,7 +44,7 @@ PARTS = {
     "ctrl_ptc": (5.0, 3.0, "top", "PTC fuse"),
     "ctrl_res_serial": (2.5, 2.5, "top", "220 Ω"),
     "ctrl_reset": (3.5, 6.0, "top", "Reset"),
-    "ctrl_power": (4.0, 8.5, "top", "Power"),
+    "ctrl_power": (8.7, 4.4, "top", "Power SK12D07VG4"),
     "ctrl_led": (3.2, 3.2, "top", "RGB LED"),
     "ctrl_led_res": (8.0, 2.5, "top", "3 × R"),
     "ctrl_encoder": (12.0, 12.0, "top", "Encoder (opt.)"),
@@ -182,6 +186,10 @@ def write_svg(keys, parts, outline, holes, path):
             dy = PARTS[name][1] / 2 + 2.6
         parts_svg.append(f'<text x="{x:.2f}" y="{-(p["y"] + dy) + size / 3:.2f}" font-size="{size}" '
                          f'text-anchor="{anchor}" fill="{color}">{label}</text>')
+    for x, y in POWER_PINS + POWER_LEGS:
+        c = place(Point(x, y), parts["ctrl_power"])
+        r = 0.45 if (x, y) in POWER_PINS else 0.4
+        parts_svg.append(f'<circle cx="{c.x:.2f}" cy="{-c.y:.2f}" r="{r}" fill="white" stroke="#e8590c" stroke-width="0.2"/>')
     usb = parts["ctrl_mcu"]
     parts_svg.append(f'<text x="{usb["x"]:.2f}" y="{-(usb["y"] + 18.6):.2f}" font-size="1.6" text-anchor="middle">'
                      'USB ↑</text>')
