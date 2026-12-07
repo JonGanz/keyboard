@@ -6,7 +6,7 @@ Format: question → answer (date). Open items have no answer.
 
 1. Switch type → Choc v1 for this build; PCB also supports Choc v2 and MX; 19.05 pitch; hotswap always (2026-12-07). Wider cap gaps accepted.
    - 1a. → Option B (2026-12-07): one universal reversible PCB; MX upright + Choc turned 180° in one custom footprint; no per-key LEDs; optional underglow. Choc v1 stem is symmetric, so turning it has no effect on keycaps.
-   - 1b. Choc v2: full support impossible with MX upright; the corner post (1.6 mm, at ±5, −5.15 after turning) lands in the MX "to" pad. Footprint offers `choc_v2_support` + `choc_v2_post_holes: false` (5.0 mm centre hole, clip post off v2 switches). Open: enable it? Cost: MX centre post gets 0.5 mm play (plate holds alignment).
+   - 1b. Choc v2: full support impossible with MX upright; the corner post (1.6 mm, at ±5, −5.15 after turning) lands in the MX "to" pad. Footprint offers `choc_v2_support` + `choc_v2_post_holes: false` (5.0 mm centre hole, clip post off v2 switches). → Default v1 only, 4.1 mm centre hole (2026-12-07). v2 option stays in the footprint, off. Enabling costs MX centre post 0.5 mm play.
 
 ### Choc rotation × v2 check (phase 1)
 
@@ -19,7 +19,7 @@ Format: question → answer (date). Open items have no answer.
 | 180° | **passes** (0.273 mm min) | fails (post in MX pad) | **passes** (0.273 mm min) |
 | 270° | fails | fails | – |
 2. Controller → nice!nano, owned, v1/v2 unknown (2026-12-07). Same footprint/pinout; only firmware target differs. Check silkscreen.
-3. Battery → LiPos owned, size unknown; user to check.
+3. Battery → LiPos owned, size unknown; user to check. **Open.**
 4. Extras → power switch + reset (2026-12-07). Dongle: open to it; firmware-only, no PCB impact, defer.
    - 4a. → RGB status LED per half, 3 GPIO (2026-12-07).
    - 4b. → Optional underglow (reversible SK6812MINI-E, populate on bottom face), 1 GPIO (2026-12-07).
@@ -33,9 +33,9 @@ Format: question → answer (date). Open items have no answer.
 
 8. → Reversible (each PCB usable as left or right) (2026-12-07).
 9. PCB assembly → self-solder everything (2026-12-07).
-10. Case → start with Choc case; plate printed into case top; MX case later. Deployable tenting (not fixed) (2026-12-07). Tenting mechanism open.
+10. Case → start with Choc case; plate printed into case top; MX case later. Deployable tenting (not fixed) (2026-12-07). Tenting mechanism **open** (magnets + wedges, 1/4"-20 tripod insert, splitkb puck, flip-out legs).
 11. CAD → OpenSCAD (user has some experience) unless it falls short (2026-12-07). User also considering SolidCraft (open-source Rust parametric CAD, early development, has an MCP server for Claude Code).
-12. Firmware → new zmk-config repo; port keymap from user's QMK branch (location TBD) (2026-12-07).
+12. Firmware → new zmk-config repo; port keymap from user's QMK branch (2026-12-07). QMK branch location **open**.
 
 ## Notes
 

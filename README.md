@@ -26,6 +26,8 @@ npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
 ```
 
-## Status
+## Status (2026-12-07)
 
-Phase 1 (universal footprint) passes the clearance check; KiCad DRC/3D check pending. See `docs/plan.md`.
+- Done: research, layout extraction, interview, phase 1 footprint (`ergogen/footprints/local/switch_mx_choc_reversible.js`, default Choc v1 turned 180° + MX upright) passing `tools/pcb_clearance_check.py`.
+- Next: finish phase 1 (KiCad DRC + 3D check; user to install KiCad, e.g. `sudo apt install kicad`), then phase 2 (`docs/plan.md`).
+- Open with user: battery size, tenting mechanism, QMK branch location (`docs/decisions.md`, marked **open**).
