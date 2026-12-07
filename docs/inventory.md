@@ -2,7 +2,7 @@
 
 Purchase tracker for both halves. Status: owned / to buy / ordered / n/a. Qty total = 2 halves + spares. Update status as parts arrive; keep in step with `docs/plan.md` parts table and `docs/decisions.md`.
 
-Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, optional.
+Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, optional. See Build variants at the end.
 
 | Part | Spec / package | Qty per board | Qty total | Builds | Status | Source / notes |
 |---|---|---|---|---|---|---|
@@ -14,7 +14,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Hotswap socket, MX | Kailh CPG151101S11 | 31 | 68 | MX | to buy | +10%; only if MX; later build (phase 7) |
 | Keycaps | Choc v1 set, 31 per half | 31 | 62 | Choc / MX | to buy | profile/set TBD; MX caps for MX build |
 | Pin header, 1x12 | 2.54 mm, male (or female sockets, see below) | 2 | 4 | all | to buy | controller footprint is 2 x 12 |
-| Reset switch | PTS636 THT tact | 1 | 3 | all | to buy | |
+| Reset switch | PTS636 THT tact (6.5 mm pad pitch) | 1 | 3 | all | to buy | `ceoloide/reset_switch_tht_top`, turned 90° |
 | Power switch | SK12D07VG4, THT right-angle slide, 4 mm lever, 8.7 x 4.4 mm | 1 | 3 | all | to buy | decision 19; https://www.aliexpress.com/item/1005010652835713.html |
 | **Controller variant** | | | | | | |
 | nice!nano v2 | nRF52840, 2 x 12 | 1 | 2 | wireless | owned | decision 2 |
@@ -23,21 +23,21 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | USB cable | USB-C (nice!nano) / per Pro Micro | 1 | 2 | all | to buy | data cable; match Pro Micro connector |
 | **Wireless options** | | | | | | |
 | LiPo battery | 303759, 3.7 V 700 mAh, 3.0 x 37 x 59 mm | 1 | 2 | wireless | owned | decision 3 |
-| JST-PH connector | S2B-PH-K THT, 2 pin | 1 | 3 | wireless | to buy | check polarity vs LiPo lead |
-| Battery solder jumper | PCB pad, no part | 1 | n/a | wireless | n/a | decision 3b; bridge for nice!nano only |
-| RGB status LED | 3 mm RGB, 4-pin THT, common cathode/anode TBD | 1 | 3 | optional (wireless) | to buy | decision 4a; polarity must match footprint, check before ordering |
-| LED resistors | axial THT, standing; value TBD (LED Vf) | 3 | 8 | optional (wireless) | to buy | R/G/B differ; see open questions |
+| JST-PH connector | S2B-PH-K THT, 2 pin | 1 | 3 | wireless | to buy | `ceoloide/battery_connector_jst_ph_2` (reversible, 2 jumper pairs); seen from the body: -1 mm GND, +1 mm BAT_P; check polarity vs LiPo lead |
+| Battery solder jumper | PCB pads, no part (`local/solder_jumper`, JP1) | 1 | n/a | wireless | n/a | decision 3b; bridge for nice!nano only; leave open on Pro Micro |
+| RGB status LED | 3 mm RGB, 4-pin THT, **common cathode**, leads R / common (longest) / G / B | 1 | 3 | optional (wireless) | to buy | decision 4a; footprint `local/led_rgb_3mm_tht`, lead pitch 1.7 mm (parameter, check the part; leads bend); turn 180° on the right half |
+| LED resistors | axial THT, standing (DIN0204/0207, body up to 2.0 mm), value TBD | 3 | 8 | optional (wireless) | to buy | `local/passive_tht_2pin`, 2.54 mm pitch; R/G/B differ; see open questions |
 | **Wired options** | | | | | | |
-| TRRS jack | PJ-320A | 1 | 3 | optional (wired) | to buy | decision 2b |
+| TRRS jack | PJ-320A | 1 | 3 | optional (wired) | to buy | decision 2b; `ceoloide/trrs_pj320a`, symmetric (tip and ring 1 shorted by the footprint) |
 | TRRS cable | 4-pole 3.5 mm, 1 cable | 0 (1 per pair) | 1 | optional (wired) | to buy | decision 2b; connect before USB |
-| PTC fuse | ~200 mA, radial THT | 1 | 3 | optional (wired) | to buy | decision 2c; exact part TBD |
-| Series resistor | 220 ohm axial THT, standing | 1 | 3 | optional (wired) | to buy | decision 2c; TRRS serial |
-| EC11 encoder | stock EC11, with push switch | 1 | 2 | optional (wired) | to buy | decisions 16, 18; replaces T5 (sockets unsoldered); shaft/knob TBD |
+| PTC fuse | ~200 mA, radial THT, 5.08 mm lead pitch, body about 5 x 3 mm | 1 | 3 | optional (wired) | to buy | decision 2c; footprint `local/passive_tht_2pin`; exact part TBD |
+| Series resistor | 220 ohm axial THT, standing, 2.54 mm pitch | 1 | 3 | optional (wired) | to buy | decision 2c; TRRS serial; footprint `local/passive_tht_2pin` |
+| EC11 encoder | stock EC11, with push switch | 1 | 2 | optional (wired) | to buy | decisions 16, 18; `ceoloide/rotary_encoder_ec11_ec12`, body square to the board, pins east; replaces T5 (sockets unsoldered); shaft/knob TBD |
 | Encoder knob | fits EC11 shaft (6 mm D or knurled), height <= 30 mm | 1 | 2 | optional (wired) | to buy | decision 17 study |
 | OLED | I2C on D0/D1, left half, Pro Micro only | 1 | 1 | optional (wired) | TBD | pin map shared pins; no footprint decided |
 | **Optional** | | | | | | |
-| Underglow LED | SK6812MINI-E, SMD, back face | TBD | TBD | optional | to buy | decision 4b; count TBD |
-| Underglow cap | 0.1 uF SMD (typ. per LED) | TBD | TBD | optional | TBD | only if footprint adds one; not documented |
+| Underglow LED | SK6812MINI-E, SMD, case-floor face | 5 (proposal, user to confirm) | 12 | optional | to buy | decision 4b; `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
+| Underglow cap | none | 0 | 0 | optional | n/a | the footprint has no decoupling pads |
 | **Mechanical / case** | | | | | | |
 | M2 screw | length TBD (case + PCB stack) | 7 | 16 | all | to buy | 7 pinned holes per half |
 | M2 heat-set insert | M2, short | 7 | 16 | all | to buy | case bosses; or standoffs, undecided |
@@ -53,8 +53,8 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 
 ## Open questions
 
-- Underglow: LED count, per-LED decoupling cap (decision 4b, plan phase 3).
-- LED resistor values: no values documented; need RGB LED part (Vf per colour, common anode/cathode) and 3.3 V rail.
+- Underglow: LED count and positions proposed (5, all along the south side, nothing else fits between the keys); user to confirm. Current: SK6812MINI-E on the nice!nano VCC (3.3 V, ext-power switched) draws up to ~60 mA each at full white; limit brightness in firmware.
+- LED resistor values: no values documented; common cathode chosen; need the RGB LED part (Vf per colour, 3.3 V rail, typically R about 2 V, G/B about 3 V, so G and B need much smaller resistors than R) and its lead pitch.
 - PTC fuse exact part and hold current (~200 mA, decision 2c).
 - Case hardware: M2 screw length, insert vs standoff, bumper size (phase 5, case not designed).
 - Tenting mechanism (decision 10, open).
@@ -62,3 +62,36 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 - Switch model, keycap set, Pro Micro clone model, OLED yes/no.
 - Is SK12D07VG4 already purchased? Decision 19 lists only a source URL; marked to buy.
 - Qty are provisional until routed PCB and BOM export (phase 4).
+
+## Build variants
+
+Parts per half. x = fit, o = optional, - = leave out, bridge = solder-bridge the jumper pads. Footprints and refs: `docs/plan.md` (stage B).
+
+| Part (ref) | Wireless Choc | Wired Choc | MX (wireless or wired) | + encoder | + RGB LED | + underglow |
+|---|---|---|---|---|---|---|
+| PCB | x | x | x | | | |
+| Switch (Choc v1) | x | x | - | | | |
+| Switch (MX) | - | - | x | | | |
+| Hotswap socket Choc | x | x | - | | | |
+| Hotswap socket MX | - | - | x | | | |
+| Diodes D1-D31 | x | x | x | T5 diode stays | | |
+| nice!nano v2 (MCU1) | x | - | wireless only | | | |
+| Pro Micro (MCU1) | - | x | wired only | | | |
+| MCU jumper pads rows 1-4 | bridge | bridge | bridge | | | |
+| Pin header / socket for MCU1 | x | x | x | | | |
+| Reset PTS636 (RST1) | x | x | x | | | |
+| Power switch SK12D07VG4 (PWR1) | x | - | wireless only | | | |
+| JST-PH S2B-PH-K (JST1) | x | - | wireless only | | | |
+| JST jumper pair | bridge | - | wireless only | | | |
+| Battery jumper (JP1) | bridge (nice!nano) | leave open | bridge only with nice!nano | | | |
+| LiPo 303759 | x | - | wireless only | | | |
+| TRRS PJ-320A (TRRS1) | - | x | wired only | | | |
+| PTC 200 mA (F1) | - | x | wired only | | | |
+| 220 ohm serial resistor (R1) | - | x | wired only | | | |
+| RGB LED 3 mm (LED1) | o | o (not with encoder) | o | | x | |
+| LED resistors RLR1/RLG1/RLB1 | o | o | o | | x | |
+| EC11 encoder (RE1) | - | o | wired | x | | |
+| T5 hotswap sockets | x | x | x | leave out | | |
+| SK6812MINI-E (UG1-5) | o | o | o | | | x |
+
+Notes: the encoder A/B and the RGB LED share D4/C6 (populate one); wired builds use the encoder, wireless builds the LED. OLED on D0/D1 (Pro Micro, left half) is not on the board.

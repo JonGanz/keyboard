@@ -45,13 +45,13 @@ DIODE = (0.0, 8.7, 10.0, 2.4)  # x, y (Ergogen, north of the switch), w, h incl.
 PARTS = {
     "ctrl_mcu": (18.0, 33.3, "top", "nice!nano / Pro Micro"),
     "ctrl_trrs": (6.0, 12.1, "top", "TRRS PJ-320A"),
-    "ctrl_ptc": (5.0, 3.0, "top", "PTC fuse"),
+    "ctrl_ptc": (5.7, 3.0, "top", "PTC fuse"),
     "ctrl_res_serial": (2.5, 2.5, "top", "220 Ω"),
     "ctrl_reset": (3.5, 6.0, "top", "Reset"),
     "ctrl_power": (8.7, 4.4, "top", "Power SK12D07VG4"),
     "ctrl_led": (3.2, 3.2, "top", "RGB LED"),
-    "ctrl_led_res": (8.0, 2.5, "top", "3 × R"),
-    "ctrl_encoder": (12.0, 12.0, "top", "Encoder (opt.)"),
+    "ctrl_led_res": (7.6, 3.4, "top", "3 × R"),
+    "ctrl_encoder": (13.0, 16.1, "top", "Encoder (opt.)"),
     "ctrl_jst": (8.0, 6.0, "bottom", "JST-PH"),
     "ctrl_jumper": (3.0, 2.0, "bottom", "BAT jumper"),
     "ctrl_battery": (59.0, 37.0, "battery", "LiPo 303759 (under PCB)"),
@@ -124,7 +124,7 @@ def load_points(path):
     points = {n: {"x": float(p["x"]), "y": float(p["y"]), "r": float(p["r"])} for n, p in raw.items()}
     keys = {n: p for n, p in points.items() if not n.startswith("ctrl_")}
     holes = {n: Point(p["x"], p["y"]) for n, p in points.items() if n.startswith("ctrl_hole_")}
-    parts = {n: p for n, p in points.items() if n.startswith("ctrl_") and n not in holes}
+    parts = {n: p for n, p in points.items() if n.startswith("ctrl_") and n not in holes and not n.startswith("ctrl_ug_")}  # underglow LEDs sit on the back, between keys
     unknown = set(parts) - set(PARTS)
     if unknown:
         raise SystemExit(f"no size for parts: {', '.join(sorted(unknown))}")
