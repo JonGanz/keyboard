@@ -21,14 +21,15 @@ Goal: wireless split keyboard matching the key layout of `original.svg` (31 keys
 
 ```sh
 npm install                       # ergogen 4.3.0
-python3 -m venv .venv && .venv/bin/pip install shapely
+python3 -m venv .venv && .venv/bin/pip install shapely manifold3d
 npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
 kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-footprint/pcbs/test.kicad_pcb
+.venv/bin/python tools/footprint_print_stl.py build/test-footprint/pcbs/test.kicad_pcb build/print/footprint-fit-test.stl --svg docs/img/footprint-fit-test.svg
 ```
 
 ## Status (2026-12-07)
 
 - Done: research, layout extraction, interview, phase 1 footprint (`ergogen/footprints/local/switch_mx_choc_reversible.js`, default Choc v1 turned 180° + MX upright) passing `tools/pcb_clearance_check.py`.
-- Phase 1 KiCad DRC passes (`docs/plan.md`). Next: 3D/socket-body check (open), then phase 2.
+- Phase 1 KiCad DRC passes, incl. socket courtyards (`docs/plan.md`). Next: user prints `build/print/footprint-fit-test.stl` and checks switch/socket fit on both faces; then phase 2.
 - Open with user: battery size, tenting mechanism, QMK branch location (`docs/decisions.md`, marked **open**).

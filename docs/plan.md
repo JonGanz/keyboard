@@ -6,7 +6,9 @@ Phases; each ends with something to check before moving on.
    - Done: Ergogen test board (`ergogen/test-footprint`, 4 keys + 1 key at −30°) passes `tools/pcb_clearance_check.py`: min hole/copper 0.273 mm, min hole/hole 0.391 mm, 10 accepted MX figure-8 hole overlaps (0.16 mm, same as ceoloide reversible MX). Image: `docs/img/universal-footprint-test.png`.
    - Choc v2: only with clipped corner post (`choc_v2_post_holes: false`); see decisions 1b.
    - KiCad 9.0.8 DRC (`kicad-cli pcb drc`, 2026-12-07): 0 copper clearance/short/hole-clearance errors. Remaining: 16 edge clearance (1U test outline; pads pass the cell edge), 10 hole_to_hole (the accepted MX figure-8 overlaps), 5 `local` library warnings, 30 unconnected (unrouted).
-   - Open: 3D view (no socket/switch 3D models installed; footprint has no model refs and no courtyards, so socket bodies are unchecked). Front/back via stitching of the from/to nets (do in phase 3/4).
+   - Socket bodies: footprint has MX + Choc socket courtyards on both faces (`include_courtyards`, from perigoso/keyswitch-kicad-library). KiCad DRC flags `courtyards_overlap` between keys: clean at 19.05 mm, flagged at 15 mm (verified). MX and Choc outlines of one key overlap by design (one type populated).
+   - Fit test: `tools/footprint_print_stl.py` → `build/print/footprint-fit-test.stl` (2 keys, 1.6 mm, holes +0.15 mm, pads engraved 0.3 mm on both faces, arrow on front points to MX pins). Preview `docs/img/footprint-fit-test.png`. **Open:** user prints it and checks MX + Choc v1 switches and sockets on both faces.
+   - Front/back via stitching of the from/to nets (do in phase 3/4).
    - Watch in phase 3: outer Choc pads reach ±9.575 mm, past the 19.05 mm cell edge; neighbours on the same layer must be re-checked on the full layout.
 2. **Ergogen points.** `ergogen/config.yaml` with the 31 keys (grid-snapped) from `layout/keys_left.csv`. Verify: points preview overlays `original.svg`.
 3. **Outline + PCB.** Tight outline, controller/battery bay, mounting holes, reversible nice!nano, diodes, power switch, reset, JST battery, RGB status LED, underglow. Pin map ≤ nice!nano GPIO (matrix 12 + status 3 + underglow 1).

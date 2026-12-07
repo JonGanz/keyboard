@@ -2,3 +2,4 @@ node_modules/
 .venv/
 build/
 *:Zone.Identifier
+__pycache__/
