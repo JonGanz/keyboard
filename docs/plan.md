@@ -33,7 +33,7 @@ Phases; each ends with something to check before moving on.
      | Underglow | SK6812MINI-E | back | SMD only (no THT equivalent at this size); J-leads, easy |
 
    - Encoder (decision 18): optional EC11 at `ctrl_encoder`, 9 mm east of T5; T5 diode at key-local (−2.0, +8.75) instead of (0, +8.7). Mounting holes pinned as `ctrl_hole_*` points; `tools/render_placement.py` checks them (all clear, min +0.00 mm beyond the 2 mm keep-out).
-   - Pins (Pro Micro's 18): matrix 7 cols × 5 rows = 12 (thumbs on row 5, cols 3–7), status LED 3, underglow 1, TRRS serial 1 (D2/RX1); 1 spare.
+   - Pins: approved map in `layout/pin_map.yaml` (decision 20); image `docs/img/pin-map.png`, table `docs/pin-map.md` (`tools/render_pin_map.py`).
 4. **Route.** KiCad 8 manual routing, DRC, gerbers. Order bare PCBs (JLCPCB).
 5. **Case (Choc).** OpenSCAD + BOSL2 from Ergogen DXF: integrated plate top, bottom with foam space and battery pocket, deployable tenting. Flag `controller = nice_nano | pro_micro` (USB-C vs micro-USB opening, TRRS opening, battery pocket only for nice!nano). Test-print a plate section first.
 6. **Firmware.** New zmk-config repo, shield for the reversible board (left/right overlays), physical layout from CSV, keymap ported from `docs/keymap/keymap.yaml` (QMK `handwired/dowhiletrue`), status-LED module.
