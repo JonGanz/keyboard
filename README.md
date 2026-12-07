@@ -24,10 +24,11 @@ npm install                       # ergogen 4.3.0
 python3 -m venv .venv && .venv/bin/pip install shapely
 npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
+kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-footprint/pcbs/test.kicad_pcb
 ```
 
 ## Status (2026-12-07)
 
 - Done: research, layout extraction, interview, phase 1 footprint (`ergogen/footprints/local/switch_mx_choc_reversible.js`, default Choc v1 turned 180° + MX upright) passing `tools/pcb_clearance_check.py`.
-- Next: finish phase 1 (KiCad DRC + 3D check; user to install KiCad, e.g. `sudo apt install kicad`), then phase 2 (`docs/plan.md`).
+- Phase 1 KiCad DRC passes (`docs/plan.md`). Next: 3D/socket-body check (open), then phase 2.
 - Open with user: battery size, tenting mechanism, QMK branch location (`docs/decisions.md`, marked **open**).
