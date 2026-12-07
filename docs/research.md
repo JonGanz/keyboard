@@ -46,3 +46,17 @@ Matrix needs 1 diode/key (1N4148W SOD-123).
 - Sound: wall thickness, cavity and mounting matter more than material. Suggested: 2.5 mm walls, high infill at plate, PETG/ASA, 1–2 mm foam under PCB (relief for sockets), many PCB standoffs, silicone feet. Choc plate ~1.2–1.5 mm at cutouts.
 - Deployable tenting options: magnets + printed wedges/legs; 1/4"-20 heat-set insert + mini tripod; splitkb tenting puck; flip-out printed legs (PETG); screw-in legs (small angles only).
 - OpenSCAD: `import()` Ergogen DXF, `offset`, `linear_extrude`; BOSL2 for rounding, screw holes, insert bosses. Limits: fillets on arbitrary outlines, no STEP export. Use the Manifold backend for speed. Alternatives: build123d/CadQuery (true fillets, STEP).
+
+## Choc v1 vs v2 (partly unverified; check Kailh datasheets before ordering)
+
+| | v1 PG1350 | v2 PG1353 |
+|---|---|---|
+| Stem | twin-prong, Choc caps only | MX-style cross, low-profile MX caps (XVX, SMOLO, DSA-LP) |
+| Travel / pre-travel | ~3.0 / ~1.5 mm | 3.2 / 1.3 mm (silent 2.8) |
+| Centre hole | 3.4 mm | 5.0 mm |
+| Posts | side posts ±5.5 mm | one corner post, 1.6 mm |
+| Hotswap socket | Kailh Choc CPG1350 | same |
+| Plate | optional | needed |
+| Range | wider, older | Red/Brown/Blue/silent + third-party |
+
+Sources: https://blog.keeb.io/kailh-choc-v2-switch-comparison/, https://deskthority.net/wiki/Kailh_PG1353_series, https://showcase.beekeeb.com/choc-spaced-chocv2-keycaps/. Clicky v2 click-bar may need an extra hole (Deskthority). Clipping the v2 corner post: no community report found.
