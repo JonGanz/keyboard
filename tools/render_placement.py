@@ -4,8 +4,9 @@ Usage: .venv/bin/python tools/render_placement.py build/main/points/points.yaml 
 Needs shapely + pyyaml (.venv). Part positions come from the ctrl_* points in ergogen/config.yaml;
 part sizes are datasheet body sizes (PARTS). Keep-outs per key come from the universal footprint
 (switch housing, socket courtyards on both faces) plus a through-hole diode in the gap north of the switch.
-Mounting holes: greedy search for HOLE_COUNT spots, each clear of every keep-out by HOLE_KEEPOUT,
-spread as far apart as possible. Prints outline size and hole positions.
+Mounting holes: the ctrl_hole_* points if present (checked: each clear of every keep-out by HOLE_KEEPOUT and
+HOLE_EDGE from the edge; exit code 1 if not), else a greedy search for HOLE_COUNT spots spread as far apart
+as possible. Prints outline size and hole positions.
 """
 import math
 import sys
@@ -42,6 +43,7 @@ PARTS = {
     "ctrl_power": (4.0, 8.5, "top", "Power"),
     "ctrl_led": (3.2, 3.2, "top", "RGB LED"),
     "ctrl_led_res": (8.0, 2.5, "top", "3 × R"),
+    "ctrl_encoder": (12.0, 12.0, "top", "Encoder (opt.)"),
     "ctrl_jst": (8.0, 6.0, "bottom", "JST-PH"),
     "ctrl_jumper": (3.0, 2.0, "bottom", "BAT jumper"),
     "ctrl_battery": (59.0, 37.0, "battery", "LiPo 303759 (under PCB)"),
@@ -57,6 +59,13 @@ def board_outline(keys, parts):
     shape = unary_union(cells + on_board).buffer(EDGE, join_style="mitre")
     closed = shape.buffer(4, join_style="mitre").buffer(-4, join_style="mitre")  # fill notches
     return closed.buffer(-ROUND).buffer(ROUND)
+
+
+def check_holes(outline, keepout, holes):
+    """Pinned holes: (name, clearance to keep-outs, distance to edge) per hole, and whether all pass."""
+    results = [(name, keepout.distance(h) - HOLE_KEEPOUT, outline.exterior.distance(h)) for name, h in holes.items()]
+    ok = all(clear >= 0 and edge >= HOLE_EDGE and outline.contains(holes[name]) for name, clear, edge in results)
+    return results, ok
 
 
 def choose_holes(outline, keepout):
@@ -96,25 +105,34 @@ def load_points(path):
         raw = yaml.safe_load(f)
     points = {n: {"x": float(p["x"]), "y": float(p["y"]), "r": float(p["r"])} for n, p in raw.items()}
     keys = {n: p for n, p in points.items() if not n.startswith("ctrl_")}
-    parts = {n: p for n, p in points.items() if n.startswith("ctrl_")}
+    holes = {n: Point(p["x"], p["y"]) for n, p in points.items() if n.startswith("ctrl_hole_")}
+    parts = {n: p for n, p in points.items() if n.startswith("ctrl_") and n not in holes}
     unknown = set(parts) - set(PARTS)
     if unknown:
         raise SystemExit(f"no size for parts: {', '.join(sorted(unknown))}")
-    return keys, parts
+    return keys, parts, holes
 
 
 def main(points_path, svg_path):
-    keys, parts = load_points(points_path)
+    keys, parts, pinned = load_points(points_path)
     outline = board_outline(keys, parts)
     keepout = unary_union([key_keepout(k) for k in keys.values()]
                           + [rect(p, *PARTS[n][:2]) for n, p in parts.items() if PARTS[n][2] != "battery"])
-    holes = choose_holes(outline, keepout)
+    ok = True
+    if pinned:
+        results, ok = check_holes(outline, keepout, pinned)
+        for name, clear, edge in results:
+            print(f"  {name}: {clear:+.2f} mm beyond keep-out, {edge:.2f} mm to edge")
+        holes = list(pinned.values())
+    else:
+        holes = choose_holes(outline, keepout)
     minx, miny, maxx, maxy = outline.bounds
     battery = rect(parts["ctrl_battery"], *PARTS["ctrl_battery"][:2])
     print(f"Outline {maxx - minx:.1f} x {maxy - miny:.1f} mm, area {outline.area / 100:.0f} cm2")
     print(f"Battery inside outline: {outline.buffer(-0.5).contains(battery)}")
     print(f"{len(holes)} holes: " + ", ".join(f"({h.x:.1f}, {h.y:.1f})" for h in holes))
     write_svg(keys, parts, outline, holes, svg_path)
+    return 0 if ok else 1
 
 
 def place(geom, p):
@@ -201,4 +219,4 @@ def write_svg(keys, parts, outline, holes, path):
 if __name__ == "__main__":
     if len(sys.argv) < 3:
         raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    sys.exit(main(sys.argv[1], sys.argv[2]))
