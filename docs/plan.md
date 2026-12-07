@@ -4,7 +4,7 @@ Phases; each ends with something to check before moving on.
 
 1. **Universal footprint.** `ergogen/footprints/local/switch_mx_choc_reversible.js`: reversible MX (upright) + Choc v1 (turned 180°) hotswap, from ceoloide geometry.
    - Done: Ergogen test board (`ergogen/test-footprint`, 4 keys + 1 key at −30°) passes `tools/pcb_clearance_check.py`: min hole/copper 0.273 mm, min hole/hole 0.391 mm, 10 accepted MX figure-8 hole overlaps (0.16 mm, same as ceoloide reversible MX). Image: `docs/img/universal-footprint-test.png`.
-   - Dropped: Choc v2 (corner post lands in MX pads).
+   - Choc v2: only with clipped corner post (`choc_v2_post_holes: false`); see decisions 1b.
    - Open: KiCad DRC + 3D view with socket/switch models (KiCad not installed). Front/back via stitching of the from/to nets (do in phase 3/4).
    - Watch in phase 3: outer Choc pads reach ±9.575 mm, past the 19.05 mm cell edge; neighbours on the same layer must be re-checked on the full layout.
 2. **Ergogen points.** `ergogen/config.yaml` with the 31 keys (grid-snapped) from `layout/keys_left.csv`. Verify: points preview overlays `original.svg`.

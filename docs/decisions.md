@@ -6,7 +6,18 @@ Format: question → answer (date). Open items have no answer.
 
 1. Switch type → Choc v1 for this build; PCB also supports Choc v2 and MX; 19.05 pitch; hotswap always (2026-12-07). Wider cap gaps accepted.
    - 1a. → Option B (2026-12-07): one universal reversible PCB; MX upright + Choc turned 180° in one custom footprint; no per-key LEDs; optional underglow. Choc v1 stem is symmetric, so turning it has no effect on keycaps.
-   - 1b. → Choc v2 not supported by the universal footprint: its corner post lands inside the MX socket pads (found in phase 1).
+   - 1b. Choc v2: full support impossible with MX upright; the corner post (1.6 mm, at ±5, −5.15 after turning) lands in the MX "to" pad. Footprint offers `choc_v2_support` + `choc_v2_post_holes: false` (5.0 mm centre hole, clip post off v2 switches). Open: enable it? Cost: MX centre post gets 0.5 mm play (plate holds alignment).
+
+### Choc rotation × v2 check (phase 1)
+
+`tools/pcb_clearance_check.py` on the test board, MX upright:
+
+| Choc rotation | v1 | v2 with post holes | v2, post clipped |
+|---|---|---|---|
+| 0° | fails (pin holes overlap MX pins/pads) | fails | – |
+| 90° | fails (posts + pads collide) | fails | – |
+| 180° | **passes** (0.273 mm min) | fails (post in MX pad) | **passes** (0.273 mm min) |
+| 270° | fails | fails | – |
 2. Controller → nice!nano, owned, v1/v2 unknown (2026-12-07). Same footprint/pinout; only firmware target differs. Check silkscreen.
 3. Battery → LiPos owned, size unknown; user to check.
 4. Extras → power switch + reset (2026-12-07). Dongle: open to it; firmware-only, no PCB impact, defer.
