@@ -17,6 +17,7 @@ Goal: wireless split keyboard matching the key layout of `original.svg` (31 keys
 - `docs/decisions.md`: open questions and answers
 - `docs/plan.md`: phases
 - `docs/pin-map.md`: controller pins per half (from `layout/pin_map.yaml`)
+- `docs/inventory.md`: purchase/inventory tracker for both halves
 - `docs/keymap/`: current QMK keymap (`keymap.yaml`, tool-neutral) + layer images; regenerate with `tools/qmk_keymap/render.sh`
 
 ## Run

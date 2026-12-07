@@ -7,3 +7,4 @@
 - Coordinates: `layout/keys_left.csv` holds SVG (y down) and Ergogen (y up, CCW+) frames. Snap col 7 and thumbs to grid/30° (decided).
 - Footprint changes: re-run the test board and clearance check; default params must keep output identical unless the change is intended.
 - Commits: no co-authored line.
+- Keep `docs/inventory.md` in step with any part added or changed.
