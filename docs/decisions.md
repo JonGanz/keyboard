@@ -20,7 +20,7 @@ Format: question → answer (date). Open items have no answer.
 | 270° | fails | fails | – |
 2. Controller → nice!nano v2 × 2, owned (order of 2022-11-13; confirmed 2026-12-07).
    - 2a. → PCB also takes Pro Micro clones for wired QMK; case gets an optional controller flag (2026-12-07). Wired split uses the 18 Pro Micro pins only.
-   - 2b. Wired split link → not TRRS: plugging it in shorts pins while the plug slides in, which can damage a Pro Micro (2026-12-07). Replacement connector **open** (USB-C proposed, as on user's current keyboard).
+   - 2b. Wired split link → TRRS jack, optional part (2026-12-07). Cables easy to find. Considered USB-C 6-pin (GCT USB4125-GF-A: serial on tied CC pins fails with e-marked cables) and 16-pin (0.5 mm pitch, too fine to hand-solder). Hot-plug shorts accepted; user connects the link before USB.
 3. Battery → 303759 LiPo, 3.7 V 700 mAh × 2, owned (order of 2022-11-13): 3.0 × 37 × 59 mm (2026-12-07).
    - 3a. Placement → under the PCB in the case floor, below the key area; case about 3.5 mm thicker; JST jack near the controller (2026-12-07).
    - 3b. Pro Micro safety → solder jumper on the battery line, bridged only for nice!nano; Pro Micro RAW gets ~4.8 V from USB and would overcharge a connected LiPo (2026-12-07).
