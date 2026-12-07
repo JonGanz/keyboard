@@ -78,8 +78,11 @@ points:
       anchor: {ref: ctrl_mcu, shift: [13.5, -3.0]}
     ctrl_reset:
       anchor: {ref: ctrl_mcu, shift: [13.5, -8.4]}
+    # SK12D07VG4, rotate -90: lever points east (out the PCB edge); body front stays 1 mm inside the edge
     ctrl_power:
-      anchor: {ref: ctrl_mcu, shift: [14.5, -16.4]}
+      anchor:
+        - {ref: ctrl_mcu, shift: [14.5, -16.4]}
+        - {rotate: -90}
     # Status RGB LED (3 mm) + 3 resistors in the pocket above C6, top face
     ctrl_led:
       anchor: {ref: matrix_c6_num, shift: [6.5, 12.2]}
