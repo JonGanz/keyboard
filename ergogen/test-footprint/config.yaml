@@ -1,0 +1,42 @@
+# Phase 1 test: universal reversible MX + Choc v1 footprint on a small grid, incl. a rotated key.
+meta:
+  engine: 4.1.0
+  name: footprint_test
+units:
+  kx: U
+  ky: U
+points:
+  zones:
+    matrix:
+      key: {spread: kx, padding: ky}
+      columns:
+        a:
+        b:
+      rows:
+        bottom:
+        top:
+    thumb:
+      anchor: {ref: matrix_b_bottom, shift: [U, -U], rotate: -30}
+      columns:
+        t:
+      rows:
+        only:
+outlines:
+  board:
+    - what: rectangle
+      where: true
+      size: [U, U]
+pcbs:
+  test:
+    template: kicad8
+    outlines:
+      edge:
+        outline: board
+    footprints:
+      switch:
+        what: local/switch_mx_choc_reversible
+        where: true
+        params:
+          from: "{{colrow}}_C"
+          to: "{{colrow}}_R"
+          include_keycap: true

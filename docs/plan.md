@@ -1,0 +1,15 @@
+# Plan
+
+Phases; each ends with something to check before moving on.
+
+1. **Universal footprint.** `ergogen/footprints/local/switch_mx_choc_reversible.js`: reversible MX (upright) + Choc v1 (turned 180°) hotswap, from ceoloide geometry.
+   - Done: Ergogen test board (`ergogen/test-footprint`, 4 keys + 1 key at −30°) passes `tools/pcb_clearance_check.py`: min hole/copper 0.273 mm, min hole/hole 0.391 mm, 10 accepted MX figure-8 hole overlaps (0.16 mm, same as ceoloide reversible MX). Image: `docs/img/universal-footprint-test.png`.
+   - Dropped: Choc v2 (corner post lands in MX pads).
+   - Open: KiCad DRC + 3D view with socket/switch models (KiCad not installed). Front/back via stitching of the from/to nets (do in phase 3/4).
+   - Watch in phase 3: outer Choc pads reach ±9.575 mm, past the 19.05 mm cell edge; neighbours on the same layer must be re-checked on the full layout.
+2. **Ergogen points.** `ergogen/config.yaml` with the 31 keys (grid-snapped) from `layout/keys_left.csv`. Verify: points preview overlays `original.svg`.
+3. **Outline + PCB.** Tight outline, controller/battery bay, mounting holes, reversible nice!nano, diodes, power switch, reset, JST battery, RGB status LED, underglow. Pin map ≤ nice!nano GPIO (matrix 12 + status 3 + underglow 1).
+4. **Route.** KiCad 8 manual routing, DRC, gerbers. Order bare PCBs (JLCPCB).
+5. **Case (Choc).** OpenSCAD + BOSL2 from Ergogen DXF: integrated plate top, bottom with foam space, deployable tenting. Test-print a plate section first.
+6. **Firmware.** New zmk-config repo, shield for the reversible board (left/right overlays), physical layout from CSV, keymap ported from QMK branch, status-LED module.
+7. **MX case** later.
