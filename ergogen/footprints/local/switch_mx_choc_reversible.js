@@ -27,6 +27,8 @@
 //   include_courtyards: default true, adds hotswap socket body outlines on F.CrtYd / B.CrtYd so
 //     KiCad DRC flags sockets of neighbouring keys that collide. MX and Choc outlines of one key
 //     overlap each other; only one socket type is populated per build
+//   mx_label_position: default [0, -7.9], where the "MX" label sits (move it south when a part, e.g. a diode,
+//     sits in the row gap north of the switch)
 //   include_keycap: default false, adds 18x18 keycap outline on Dwgs.User
 
 const MX_HOLES = [[-3.81, -2.54], [2.54, -5.08]]
@@ -74,6 +76,7 @@ module.exports = {
     post_hole_diameter: 1.9,
     include_courtyards: true,
     include_labels: true,
+    mx_label_position: [0, -7.9],
     include_keycap: false,
     from: undefined,
     to: undefined,
@@ -164,7 +167,7 @@ module.exports = {
     ]
 
     const labels = !p.include_labels ? [] : ['F', 'B'].flatMap(face => [
-      label('MX', [0, -7.9], face),
+      label('MX', p.mx_label_position, face),
       label('CHOC', rot([0, -8.6]), face),
     ])
 

@@ -14,57 +14,78 @@ points:
       key: {spread: kx, padding: ky}
       columns:
         c1:
+          key.col_net: COL1
         c2:
+          key.col_net: COL2
         c3:
           key.stagger: 0.25 ky
+          key.col_net: COL3
         c4:
           key.stagger: 0.125 ky
+          key.col_net: COL4
         c5:
           key.stagger: -0.125 ky
+          key.col_net: COL5
         c6:
           key.stagger: -0.125 ky
+          key.col_net: COL6
         c7:
           # 2 keys, 0.5U below column 6 rows home/top
           key.stagger: 0.5 ky
+          key.col_net: COL7
           rows:
             top.skip: true
             num.skip: true
+      # key.col_net / key.row_net: matrix nets, col2row (layout/pin_map.yaml)
       rows:
         bottom:
+          row_net: ROW4
         home:
+          row_net: ROW3
         top:
+          row_net: ROW2
         num:
+          row_net: ROW1
     # T1, T2: 1.25U below and 0.5U right of columns 3/4
     thumb:
       key: {spread: kx}
       anchor: {shift: [2.5 kx, -1 ky]}
       columns:
         t1:
+          key.col_net: COL3
         t2:
           key.stagger: 0.125 ky
+          key.col_net: COL4
       rows:
         thumb:
+          row_net: ROW5
     # T3: tilted -15°, position as measured
     thumb_tilt:
       anchor: {shift: [87.27, -21.28], rotate: -15}
       columns:
         t3:
+          key.col_net: COL5
       rows:
         thumb:
+          row_net: ROW5
     # T4: -30°, position as measured
     thumb_fan:
       anchor: {shift: [106.80, -29.72], rotate: -30}
       columns:
         t4:
+          key.col_net: COL6
       rows:
         thumb:
+          row_net: ROW5
     # T5: 1U above T4 along T4's column
     thumb_fan_top:
       anchor: {ref: thumb_fan_t4_thumb, shift: [0, ky]}
       columns:
         t5:
+          key.col_net: COL7
       rows:
         thumb:
+          row_net: ROW5
     # Non-key parts (phase 3 proposal, docs/img/placement.png). One point per part; centre, Ergogen frame.
     # Controller above C7, USB-C / micro-USB pointing north. Top face.
     ctrl_mcu:
@@ -114,3 +135,204 @@ points:
       anchor: {shift: [48.0, 38.7]}
     ctrl_hole_7:
       anchor: {shift: [-7.0, 9.2]}
+# Stage A of the full PCB: outline, 31 switches, 31 diodes, 7 mounting holes (stage B adds controller, TRRS, ...).
+# Nets (col2row, layout/pin_map.yaml): switch from = COLn, switch to / diode anode = <key>_A, diode cathode = ROWn.
+pcbs:
+  main:
+    template: kicad8
+    outlines:
+      edge:
+        outline: board
+    footprints:
+      switch:
+        what: local/switch_mx_choc_reversible
+        where: /^(matrix|thumb)_/
+        params:
+          from: "{{col_net}}"
+          to: "{{colrow}}_A"
+          mx_label_position: [0, -6.9]  # clear of the diode silkscreen in the row gap
+      # key-local (0, +8.7): in the row gap north of the switch, turns with the key
+      diode:
+        what: local/diode_tht_do35_reversible
+        where: [["/^(matrix|thumb)_/", "-thumb_fan_top_t5_thumb"]]
+        adjust: {shift: [0, 8.7]}
+        params:
+          from: "{{colrow}}_A"
+          to: "{{row_net}}"
+      # T5: diode 2 mm west, 0.05 mm south of the default (decision 18, room for the optional encoder)
+      diode_t5:
+        what: local/diode_tht_do35_reversible
+        where: thumb_fan_top_t5_thumb
+        adjust: {shift: [-2.0, 8.75]}
+        params:
+          from: "{{colrow}}_A"
+          to: "{{row_net}}"
+      # M2, NPTH 2.2 mm: the screws only fix the board, no ground connection wanted
+      mounting_hole:
+        what: ceoloide/mounting_hole_npth
+        where: /^ctrl_hole_/
+
+# BEGIN generated outline (tools/gen_outline.py; do not edit)
+outlines:
+  board:
+    - what: polygon
+      points:
+      # each vertex is a shift from the previous one, starting at the origin
+        - {shift: [-10.525, 65.675]}
+        - {shift: [0.068, 0.518]}
+        - {shift: [0.200, 0.482]}
+        - {shift: [0.318, 0.414]}
+        - {shift: [0.414, 0.318]}
+        - {shift: [0.482, 0.200]}
+        - {shift: [0.518, 0.068]}
+        - {shift: [35.969, 0.000]}
+        - {shift: [0.116, 0.015]}
+        - {shift: [0.015, 0.116]}
+        - {shift: [0.000, 2.632]}
+        - {shift: [0.068, 0.517]}
+        - {shift: [0.200, 0.483]}
+        - {shift: [0.318, 0.414]}
+        - {shift: [0.414, 0.318]}
+        - {shift: [0.482, 0.199]}
+        - {shift: [0.518, 0.069]}
+        - {shift: [16.919, 0.000]}
+        - {shift: [0.116, 0.015]}
+        - {shift: [0.015, 0.116]}
+        - {shift: [0.000, 0.250]}
+        - {shift: [0.068, 0.517]}
+        - {shift: [0.200, 0.483]}
+        - {shift: [0.318, 0.414]}
+        - {shift: [0.414, 0.318]}
+        - {shift: [0.482, 0.200]}
+        - {shift: [0.518, 0.068]}
+        - {shift: [17.050, 0.000]}
+        - {shift: [0.518, -0.068]}
+        - {shift: [0.482, -0.200]}
+        - {shift: [0.414, -0.318]}
+        - {shift: [0.318, -0.414]}
+        - {shift: [0.200, -0.483]}
+        - {shift: [0.068, -0.517]}
+        - {shift: [0.000, -0.250]}
+        - {shift: [0.015, -0.116]}
+        - {shift: [0.116, -0.015]}
+        - {shift: [18.804, 0.000]}
+        - {shift: [0.118, 0.015]}
+        - {shift: [0.085, 0.203]}
+        - {shift: [0.043, 0.147]}
+        - {shift: [0.307, 0.482]}
+        - {shift: [0.431, 0.376]}
+        - {shift: [0.519, 0.239]}
+        - {shift: [0.566, 0.081]}
+        - {shift: [10.340, 0.000]}
+        - {shift: [0.127, 0.017]}
+        - {shift: [0.080, 0.033]}
+        - {shift: [0.186, 0.113]}
+        - {shift: [0.412, 0.140]}
+        - {shift: [0.433, 0.047]}
+        - {shift: [3.912, 0.000]}
+        - {shift: [0.122, 0.016]}
+        - {shift: [0.135, 0.177]}
+        - {shift: [0.440, 0.421]}
+        - {shift: [0.545, 0.269]}
+        - {shift: [0.602, 0.092]}
+        - {shift: [23.787, 0.000]}
+        - {shift: [0.518, -0.068]}
+        - {shift: [0.482, -0.200]}
+        - {shift: [0.414, -0.318]}
+        - {shift: [0.318, -0.414]}
+        - {shift: [0.200, -0.482]}
+        - {shift: [0.068, -0.518]}
+        - {shift: [0.000, -10.797]}
+        - {shift: [-0.106, -0.643]}
+        - {shift: [-0.307, -0.575]}
+        - {shift: [-0.071, -0.092]}
+        - {shift: [-0.016, -0.124]}
+        - {shift: [0.000, -3.179]}
+        - {shift: [-0.052, -0.454]}
+        - {shift: [-0.154, -0.430]}
+        - {shift: [-0.248, -0.384]}
+        - {shift: [-0.257, -0.249]}
+        - {shift: [-0.023, -0.030]}
+        - {shift: [-0.016, -0.124]}
+        - {shift: [0.000, -9.488]}
+        - {shift: [0.016, -0.119]}
+        - {shift: [0.199, -0.082]}
+        - {shift: [0.504, -0.302]}
+        - {shift: [0.394, -0.435]}
+        - {shift: [0.251, -0.531]}
+        - {shift: [0.086, -0.580]}
+        - {shift: [0.000, -6.782]}
+        - {shift: [-0.068, -0.517]}
+        - {shift: [-0.200, -0.483]}
+        - {shift: [-0.318, -0.414]}
+        - {shift: [-0.414, -0.318]}
+        - {shift: [-0.482, -0.200]}
+        - {shift: [-0.518, -0.068]}
+        - {shift: [-5.044, 0.000]}
+        - {shift: [-0.116, -0.015]}
+        - {shift: [-0.015, -0.116]}
+        - {shift: [0.000, -41.844]}
+        - {shift: [0.015, -0.116]}
+        - {shift: [0.116, -0.015]}
+        - {shift: [5.331, 0.000]}
+        - {shift: [0.517, -0.068]}
+        - {shift: [0.483, -0.200]}
+        - {shift: [0.414, -0.318]}
+        - {shift: [0.318, -0.414]}
+        - {shift: [0.200, -0.482]}
+        - {shift: [0.068, -0.518]}
+        - {shift: [0.000, -10.000]}
+        - {shift: [-0.068, -0.518]}
+        - {shift: [-0.200, -0.482]}
+        - {shift: [-0.318, -0.414]}
+        - {shift: [-0.414, -0.318]}
+        - {shift: [-0.483, -0.200]}
+        - {shift: [-0.517, -0.068]}
+        - {shift: [-5.706, 0.000]}
+        - {shift: [-0.122, -0.016]}
+        - {shift: [-0.075, -0.098]}
+        - {shift: [-12.732, -22.051]}
+        - {shift: [-0.317, -0.415]}
+        - {shift: [-0.415, -0.317]}
+        - {shift: [-0.482, -0.200]}
+        - {shift: [-0.518, -0.068]}
+        - {shift: [-0.517, 0.068]}
+        - {shift: [-0.483, 0.200]}
+        - {shift: [-16.384, 9.459]}
+        - {shift: [-0.240, 0.100]}
+        - {shift: [-16.039, 4.311]}
+        - {shift: [-0.527, 0.227]}
+        - {shift: [-0.441, 0.367]}
+        - {shift: [-0.319, 0.477]}
+        - {shift: [-0.170, 0.548]}
+        - {shift: [-0.003, 0.220]}
+        - {shift: [-0.023, 0.179]}
+        - {shift: [-0.116, 0.015]}
+        - {shift: [-16.377, 0.000]}
+        - {shift: [-0.116, -0.015]}
+        - {shift: [-0.015, -0.116]}
+        - {shift: [0.000, -0.250]}
+        - {shift: [-0.068, -0.518]}
+        - {shift: [-0.200, -0.482]}
+        - {shift: [-0.318, -0.414]}
+        - {shift: [-0.414, -0.318]}
+        - {shift: [-0.482, -0.200]}
+        - {shift: [-0.518, -0.068]}
+        - {shift: [-17.050, 0.000]}
+        - {shift: [-0.518, 0.068]}
+        - {shift: [-0.482, 0.200]}
+        - {shift: [-0.414, 0.318]}
+        - {shift: [-0.318, 0.414]}
+        - {shift: [-0.200, 0.482]}
+        - {shift: [-0.068, 0.518]}
+        - {shift: [0.000, 16.919]}
+        - {shift: [-0.015, 0.116]}
+        - {shift: [-0.116, 0.015]}
+        - {shift: [-45.494, 0.000]}
+        - {shift: [-0.518, 0.068]}
+        - {shift: [-0.482, 0.200]}
+        - {shift: [-0.414, 0.318]}
+        - {shift: [-0.318, 0.414]}
+        - {shift: [-0.200, 0.482]}
+        - {shift: [-0.068, 0.518]}
+# END generated outline
