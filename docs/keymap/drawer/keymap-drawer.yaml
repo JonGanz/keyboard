@@ -1,0 +1,528 @@
+layout:
+  qmk_info_json: drawer/info.json
+  layout_name: LAYOUT_6x6
+layers:
+  BASE:
+  - t: Esc
+  - t: '1'
+  - t: '2'
+  - t: '3'
+  - t: '4'
+  - t: '5'
+  - t: '6'
+  - t: '7'
+  - t: '8'
+  - t: '9'
+  - t: '0'
+  - t: Bksp
+  - t: Tab
+  - t: Q
+  - t: W
+  - t: E
+  - t: R
+  - t: T
+  - t: Y
+  - t: U
+  - t: I
+  - t: O
+  - t: P
+  - t: \
+  - t: ''
+    type: trans
+  - t: A
+  - t: S
+  - t: D
+  - t: F
+  - t: G
+  - t: Del
+  - t: GAME
+  - t: H
+  - t: J
+  - t: K
+  - t: L
+  - t: ;
+  - t: ''''
+  - t: Shift
+  - t: Z
+  - t: X
+  - t: C
+  - t: V
+  - t: B
+  - t: Gui
+  - t: ''
+    type: trans
+  - t: N
+  - t: M
+  - t: ','
+  - t: .
+  - t: /
+  - t: Shift
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: Ctrl
+  - t: Alt
+  - t: LOWER
+  - t: RAISE
+  - t: Ctrl
+  - t: Space
+  - t: Enter
+  - t: ''
+    type: trans
+  RAISE:
+  - t: Pause
+  - t: F1
+  - t: F2
+  - t: F3
+  - t: F4
+  - t: F5
+  - t: F6
+  - t: F7
+  - t: F8
+  - t: F9
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: PgUp
+  - t: Home
+  - t: ↑
+  - t: End
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: PgDn
+  - t: ←
+  - t: ↓
+  - t: →
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: held
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  LOWER:
+  - t: ▽
+    type: trans
+  - t: '!'
+  - t: '@'
+  - t: '#'
+  - t: $
+  - t: '%'
+  - t: ▽
+    type: trans
+  - t: '&'
+  - t: '*'
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: Del
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: F10
+  - t: F11
+  - t: F12
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: (
+  - t: )
+  - t: '`'
+  - t: '~'
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: _
+  - t: +
+  - t: '-'
+  - t: '='
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: '{'
+  - t: '}'
+  - t: '['
+  - t: ']'
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: held
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  GAME:
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: held
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: Space
+  - t: Alt
+  - t: Enter
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  - t: ▽
+    type: trans
+  KEY NAMES:
+  - t: c1 num
+    s: L00 r0c0
+  - t: c2 num
+    s: L01 r0c1
+  - t: c3 num
+    s: L02 r0c2
+  - t: c4 num
+    s: L03 r0c3
+  - t: c5 num
+    s: L04 r0c4
+  - t: c6 num
+    s: L05 r0c5
+  - t: c6 num
+    s: R00 r6c0
+  - t: c5 num
+    s: R01 r6c1
+  - t: c4 num
+    s: R02 r6c2
+  - t: c3 num
+    s: R03 r6c3
+  - t: c2 num
+    s: R04 r6c4
+  - t: c1 num
+    s: R05 r6c5
+  - t: c1 top
+    s: L10 r1c0
+  - t: c2 top
+    s: L11 r1c1
+  - t: c3 top
+    s: L12 r1c2
+  - t: c4 top
+    s: L13 r1c3
+  - t: c5 top
+    s: L14 r1c4
+  - t: c6 top
+    s: L15 r1c5
+  - t: c6 top
+    s: R10 r7c0
+  - t: c5 top
+    s: R11 r7c1
+  - t: c4 top
+    s: R12 r7c2
+  - t: c3 top
+    s: R13 r7c3
+  - t: c2 top
+    s: R14 r7c4
+  - t: c1 top
+    s: R15 r7c5
+  - t: c1 home
+    s: L20 r2c0
+  - t: c2 home
+    s: L21 r2c1
+  - t: c3 home
+    s: L22 r2c2
+  - t: c4 home
+    s: L23 r2c3
+  - t: c5 home
+    s: L24 r2c4
+  - t: c6 home
+    s: L25 r2c5
+  - t: c7 home
+    s: L26 r4c5
+  - t: c7 home
+    s: R20 r11c0
+  - t: c6 home
+    s: R21 r8c0
+  - t: c5 home
+    s: R22 r8c1
+  - t: c4 home
+    s: R23 r8c2
+  - t: c3 home
+    s: R24 r8c3
+  - t: c2 home
+    s: R25 r8c4
+  - t: c1 home
+    s: R26 r8c5
+  - t: c1 bottom
+    s: L30 r3c0
+  - t: c2 bottom
+    s: L31 r3c1
+  - t: c3 bottom
+    s: L32 r3c2
+  - t: c4 bottom
+    s: L33 r3c3
+  - t: c5 bottom
+    s: L34 r3c4
+  - t: c6 bottom
+    s: L35 r3c5
+  - t: c7 bottom
+    s: L36 r5c5
+  - t: c7 bottom
+    s: R30 r10c0
+  - t: c6 bottom
+    s: R31 r9c0
+  - t: c5 bottom
+    s: R32 r9c1
+  - t: c4 bottom
+    s: R33 r9c2
+  - t: c3 bottom
+    s: R34 r9c3
+  - t: c2 bottom
+    s: R35 r9c4
+  - t: c1 bottom
+    s: R36 r9c5
+  - t: T5
+    s: L40 r5c4
+  - t: T5
+    s: R40 r10c1
+  - t: T1
+    s: L50 r5c0
+  - t: T2
+    s: L51 r5c1
+  - t: T3
+    s: L52 r5c2
+  - t: T4
+    s: L53 r5c3
+  - t: T4
+    s: R50 r10c2
+  - t: T3
+    s: R51 r10c3
+  - t: T2
+    s: R52 r10c4
+  - t: T1
+    s: R53 r10c5
