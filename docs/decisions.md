@@ -40,12 +40,12 @@ Format: question → answer (date). Open items have no answer.
 9. PCB assembly → self-solder everything (2026-12-07). Prefer through-hole parts wherever possible (2026-12-07).
 10. Case → start with Choc case; plate printed into case top; MX case later. Deployable tenting (not fixed) (2026-12-07). Tenting mechanism **open** (magnets + wedges, 1/4"-20 tripod insert, splitkb puck, flip-out legs).
 11. CAD → OpenSCAD (user has some experience) unless it falls short (2026-12-07). User also considering SolidCraft (open-source Rust parametric CAD, early development, has an MCP server for Claude Code).
-12. Firmware → new zmk-config repo; port keymap from user's QMK branch (2026-12-07). QMK branch location **open**.
+12. Firmware → new zmk-config repo; port keymap from user's QMK branch (2026-12-07). QMK branch: https://github.com/JonGanz/qmk_firmware/tree/keyboard/jong (2026-12-07).
 13. Socket body check → courtyards in the footprint (DRC) + printed fit-test plate; no 3D models (2026-12-07).
 14. Keycap collision → separate keycap overlap check on Ergogen points in phase 2, not in the courtyard (2026-12-07).
 15. Phase 3 placement (`docs/img/placement.png`: controller above C7, east strip TRRS/PTC/R/reset/power, LED above C6, LiPo under C4–C7, 7 M2 holes) → approved (2026-12-07).
 16. Optional features via solder jumpers (2026-12-07): RGB status LED is for wireless only; on wired builds its pins go to the encoder (A/B). Wired = desk setup, where an encoder is most useful; encoder bulk/height runs against the portable wireless build.
-17. TRRS link protocol → serial, 1 pin (recommended; not yet confirmed). Encoder location **open**, see `docs/img/encoder-options.png` (`tools/render_encoder_options.py`): dedicated spot 1U east of C7 (stock EC11, outline 142 → 154 mm wide) / shared T5 / shared C7 bottom (both need bent legs).
+17. TRRS link protocol → serial, 1 pin on D2; keep D0/D1 (I2C) off the matrix for a possible OLED (2026-12-07). Encoder location **open**, see `docs/img/encoder-options.png` (`tools/render_encoder_options.py`): dedicated spot 1U east of C7 (stock EC11, outline 142 → 154 mm wide) / shared T5 / shared C7 bottom (both need bent legs).
 
 ## Notes
 
