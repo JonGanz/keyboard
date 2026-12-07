@@ -20,7 +20,9 @@ Format: question → answer (date). Open items have no answer.
 | 270° | fails | fails | – |
 2. Controller → nice!nano v2 × 2, owned (order of 2022-11-13; confirmed 2026-12-07).
    - 2a. → PCB also takes Pro Micro clones for wired QMK; case gets an optional controller flag (2026-12-07). Wired split needs a TRRS jack (optional part) and the 18 Pro Micro pins only.
-3. Battery → 303759 LiPo, 3.7 V 700 mAh × 2, owned (order of 2022-11-13): 3.0 × 37 × 59 mm (2026-12-07). Placement **open**.
+3. Battery → 303759 LiPo, 3.7 V 700 mAh × 2, owned (order of 2022-11-13): 3.0 × 37 × 59 mm (2026-12-07).
+   - 3a. Placement → under the PCB in the case floor, below the key area; case about 3.5 mm thicker; JST jack near the controller (2026-12-07).
+   - 3b. Pro Micro safety → solder jumper on the battery line, bridged only for nice!nano; Pro Micro RAW gets ~4.8 V from USB and would overcharge a connected LiPo (2026-12-07).
 4. Extras → power switch + reset (2026-12-07). Dongle: open to it; firmware-only, no PCB impact, defer.
    - 4a. → RGB status LED per half, 3 GPIO (2026-12-07).
    - 4b. → Optional underglow (reversible SK6812MINI-E, populate on bottom face), 1 GPIO (2026-12-07).
