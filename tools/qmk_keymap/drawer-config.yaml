@@ -1,0 +1,20 @@
+draw_config:
+  key_w: 60
+  key_h: 56
+  split_gap: 0
+  combo_w: 28
+  combo_h: 26
+  key_rx: 6
+  key_ry: 6
+  dark_mode: false
+  n_columns: 1
+  separate_combo_diagrams: false
+  draw_key_sides: false
+  shrink_wide_legends: 6
+  small_pad: 2.0
+  legend_rel_x: 0.0
+  legend_rel_y: 0.0
+  append_colon_to_layer_header: true
+  svg_extra_style: |
+    text { font-size: 16px; }
+    text.small { font-size: 11px; }

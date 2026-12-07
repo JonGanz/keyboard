@@ -16,6 +16,7 @@ Goal: wireless split keyboard matching the key layout of `original.svg` (31 keys
 - `docs/research.md`: Ergogen, ZMK, hardware findings
 - `docs/decisions.md`: open questions and answers
 - `docs/plan.md`: phases
+- `docs/keymap/`: current QMK keymap (`keymap.yaml`, tool-neutral) + layer images; regenerate with `tools/qmk_keymap/render.sh`
 
 ## Run
 

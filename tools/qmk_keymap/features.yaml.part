@@ -1,0 +1,64 @@
+
+# ---- Hand-written below (features.yaml.part), from config.h, keymaps/default/config.h, rules.mk, keymap.c ----
+hardware:
+  controller: Pro Micro (MCU atmega32u4, BOOTLOADER caterina)
+  matrix_rows_per_half: 6
+  matrix_cols: 6
+  row_pins: [D4, C6, D7, E6, B4, B5]
+  col_pins: [B6, B2, B3, B1, F7, F6]
+  diode_direction: COL2ROW
+  usb: VENDOR_ID 0xFEED, PRODUCT_ID 0x0000, DEVICE_VER 0x0001, MANUFACTURER DWT, PRODUCT DoWhileTrue
+
+features:
+  combos: none
+  tap_dance: none
+  mod_tap_layer_tap: none
+  home_row_mods: none
+  timing: {TAPPING_TERM: not set (QMK default 200 ms, unused - no tap/hold keys), DEBOUNCE: 5}
+  leader: none
+  macros: "only the SEND_STRING custom keycodes below (NO_ACTION_MACRO, NO_ACTION_FUNCTION defined)"
+  custom_keycodes:
+    LCBRC: 'SEND_STRING("{") on press (LOWER)'
+    RCBRC: 'SEND_STRING("}") on press (LOWER)'
+    CK_EXC: 'SEND_STRING("!")'
+    CK_AT: 'SEND_STRING("@")'
+    CK_HASH: 'SEND_STRING("#")'
+    CK_DOLLAR: 'SEND_STRING("$")'
+    CK_PERC: 'SEND_STRING("%")'
+    CK_AMP: 'SEND_STRING("&")'
+    CK_AST: 'SEND_STRING("*")'
+    RDP_GTFO: "declared, handler commented out (was SS_LCTL(SS_LALT(48)), i.e. Ctrl+Alt+'0'); unused"
+  layer_switching:
+    RAISE: MO(1), momentary, left T4
+    LOWER: MO(2), momentary, left T3
+    GAME: TG(3), toggle, right c7_home (transparent in GAME so the same key turns it off)
+    tri_layer: none (LOWER+RAISE together = nothing special)
+  encoders: none
+  rgb_underglow: none (RGBLIGHT_ENABLE = no; RGB block in config.h commented out)
+  backlight: none
+  oled: none
+  caps_lock_led: LED_CAPS_LOCK_PIN F5 (host Caps Lock indicator; note no Caps Lock key in the keymap)
+  split:
+    SPLIT_KEYBOARD: yes
+    transport: USE_SERIAL, SOFT_SERIAL_PIN D1 (bit-bang serial over TRRS)
+    handedness: MASTER_LEFT (USB on left half; EE_HANDS / MASTER_RIGHT commented out)
+  mouse_keys: disabled (MOUSEKEY_ENABLE = no)
+  extrakeys: EXTRAKEY_ENABLE = yes (media/system keys allowed, none used)
+  unicode: none
+  nkro: no (NKRO_ENABLE = no)
+  bootmagic: BOOTMAGIC_ENABLE = lite, default key row 0 col 0 (left Esc) -> hold while plugging in = bootloader
+  locking: LOCKING_SUPPORT_ENABLE, LOCKING_RESYNC_ENABLE
+  os_specific: none in firmware; build notes mention Windows (QMK MSYS). RDP_GTFO hints at Windows Remote Desktop use.
+  keymap_wishlist_comment: "apostrophe, all brackets, F keys, operators, print screen, scroll lock?, insert, context menu, media controls"
+
+notes:
+  - "Base-layer KC_TRNS keys do nothing: left c1_home (Caps position), right c7_bottom, both T5, right T1. Free keys for the new board."
+  - "Thumb mapping T1-T5 vs QMK L50-L53/L40 is inferred from geometry (see physical_keys_notes.thumb_order)."
+  - "Right thumb Ctrl is KC_LCTRL (left Ctrl), not RCTRL; Shift right is KC_RSHIFT."
+  - "ZMK: SEND_STRING customs map 1:1 to plain keycodes (&kp EXCL, AT, HASH, DLLR, PRCNT, AMPS, STAR; LCBRC/RCBRC -> &kp LBRC/RBRC = LEFT_BRACE/RIGHT_BRACE '{' '}', not LBKT/RBKT '[' ']'). Difference: SEND_STRING taps once on press (no hold/auto-repeat); &kp repeats while held."
+  - "ZMK: shifted QMK keycodes KC_UNDS/KC_PLUS/KC_TILD/KC_LPRN/KC_RPRN -> &kp UNDER/PLUS/TILDE/LPAR/RPAR."
+  - "ZMK: MO -> &mo, TG -> &tog; KC_TRNS -> &trans; base-layer no-op -> &none."
+  - "ZMK: Caps Lock LED on F5, LOCKING_*, Bootmagic Lite have no direct equivalent (ZMK: &bootloader / &sys_reset behaviors on a layer, or double-tap reset)."
+  - "ZMK split: BLE between halves, central = left by default (matches MASTER_LEFT). Wired serial D1 config only matters for the optional wired QMK build; project decided serial on D2 for the new PCB, so QMK SOFT_SERIAL_PIN must change to D2 there."
+  - "QMK source is April 2022 (old keycode names KC_BSLASH, KC_LCTRL, KC_RSHIFT; BOOTMAGIC_ENABLE = lite; info.json stale). A modern QMK port needs keyboard.json and renamed keycodes."
+  - "enum layer_names { _BASE, _FN } is dead code; real layer numbers come from #define _BASE 0 / _RAISE 1 / _LOWER 2 / _GAME 3."
