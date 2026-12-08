@@ -1,0 +1,13 @@
+file_format: "1"
+id: jong
+name: jong
+type: shield
+url: https://github.com/JonGanz
+requires: [pro_micro]
+exposes: []
+features:
+  - keys
+  - studio
+siblings:
+  - jong_left
+  - jong_right

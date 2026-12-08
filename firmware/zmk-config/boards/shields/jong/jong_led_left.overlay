@@ -1,0 +1,28 @@
+/*
+ * Optional status RGB LED, left half (3 GPIO, common cathode, resistors on the GPIO side: active high).
+ * For caksoylar/zmk-rgbled-widget (aliases led-red / led-green / led-blue). Shares LED_R / LED_G with the encoder.
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+    aliases {
+        led-red = &led_red;
+        led-green = &led_green;
+        led-blue = &led_blue;
+    };
+
+    rgb_led: rgb_led {
+        compatible = "gpio-leds";
+
+        led_red: led_red {
+            gpios = <&gpio0 22 GPIO_ACTIVE_HIGH>;  /* LED_R D4 P0.22 */
+        };
+        led_green: led_green {
+            gpios = <&gpio0 24 GPIO_ACTIVE_HIGH>;  /* LED_G C6 P0.24 */
+        };
+        led_blue: led_blue {
+            gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;  /* LED_B D1 P0.17 */
+        };
+    };
+};

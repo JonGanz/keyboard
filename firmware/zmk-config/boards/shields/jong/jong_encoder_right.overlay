@@ -1,0 +1,24 @@
+/*
+ * Optional EC11 encoder, right half. Shares the pins of the status LED (LED_R / LED_G): do not combine with jong_led_right.
+ * Common terminal is GND (active low, pull-up). Push switch = matrix key T5 (ROW5 x COL7), nothing to define.
+ * Right: the reversible footprint swaps terminals A and C, so the pins are swapped (plan polarity table): a = LED_G pin (F7 P1.15), b = LED_R pin (F6 P0.02).
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+    encoder_right: encoder_right {
+        compatible = "alps,ec11";
+        a-gpios = <&gpio1 15 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;  /* a = LED_G net, F7 P1.15 */
+        b-gpios = <&gpio0 2 (GPIO_PULL_UP | GPIO_ACTIVE_LOW)>;  /* b = LED_R net, F6 P0.02 */
+        resolution = <4>;
+        steps = <80>;
+        status = "okay";
+    };
+
+    sensors: sensors {
+        compatible = "zmk,keymap-sensors";
+        sensors = <&encoder_right>;
+        triggers-per-rotation = <20>;
+    };
+};
