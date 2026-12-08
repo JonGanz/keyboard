@@ -8,7 +8,7 @@ Assumed build: **wireless Choc** (nice!nano, ZMK), the main build. Wired-build p
 
 | Part | Spec | Needed | Order | Status | Notes |
 |---|---|---|---|---|---|
-| PCB | 144.9 x 118.7 mm, 2 layers, 1.6 mm, reversible | 2 | 5 (fab minimum) | to buy | export not done yet (gerbers, BOM, CPL). Confirm the fab accepts the 1.25 x 0.5 mm plated EC11 slots |
+| PCB | 145.0 x 118.8 mm, 2 layers, 1.6 mm, reversible | 2 | 5 (fab minimum) | to buy | gerber + drill zip exported (`fab/main-routed-fab.zip`, `tools/export_fab.sh`, bare PCB: no BOM / CPL, hand-soldered); ordering size 145 x 119 mm. Plated slots are now >= 2x their width (JLCPCB rule); confirm in the fab's DFM |
 | Diode | 1N4148 DO-35, THT | 62 | 68 | to buy | 31 per board |
 | Switch | Kailh Choc v1 (PG1350) | 62 | 62 | to buy | 30 per board if the encoder replaces T5 |
 | Hotswap socket | Kailh CPG135001S30 (Choc v1) | 62 | 68 | to buy | 31 per board; T5 sockets left off when the encoder is fitted |

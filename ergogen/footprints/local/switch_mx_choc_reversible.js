@@ -29,6 +29,8 @@
 //     overlap each other; only one socket type is populated per build
 //   mx_label_position: default [0, -7.9], where the "MX" label sits (move it south when a part, e.g. a diode,
 //     sits in the row gap north of the switch)
+//   choc_label_position: default [0, -8.6], where the "CHOC" label sits (before the Choc turn; the turn puts it south of the switch,
+//     where the next row's diode body is 0.7 mm away; 1.0 mm text needs more room)
 //   include_keycap: default false, adds 18x18 keycap outline on Dwgs.User
 
 const MX_HOLES = [[-3.81, -2.54], [2.54, -5.08]]
@@ -77,6 +79,7 @@ module.exports = {
     include_courtyards: true,
     include_labels: true,
     mx_label_position: [0, -7.9],
+    choc_label_position: [0, -8.6],
     include_keycap: false,
     from: undefined,
     to: undefined,
@@ -104,7 +107,7 @@ module.exports = {
       `(pad "${num}" smd roundrect (at ${fmt(x)} ${fmt(y)} ${p.r}) (size ${w} ${h}) (layers "${face}.Cu" "${face}.Paste" "${face}.Mask") (roundrect_rratio 0) (chamfer_ratio ${ratio}) (chamfer ${corner}) ${net.str})`
 
     const label = (text, [x, y], face) =>
-      `(fp_text user "${text}" (at ${fmt(x)} ${fmt(y)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))${face === 'B' ? ' (justify mirror)' : ''}))`
+      `(fp_text user "${text}" (at ${fmt(x)} ${fmt(y)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`
 
     // Choc geometry after rotation; "back" serves a switch on the front, "front" is its mirror.
     const choc_center_pin = rot(CHOC_PIN_CENTER)
@@ -168,7 +171,7 @@ module.exports = {
 
     const labels = !p.include_labels ? [] : ['F', 'B'].flatMap(face => [
       label('MX', p.mx_label_position, face),
-      label('CHOC', rot([0, -8.6]), face),
+      label('CHOC', rot(p.choc_label_position), face),
     ])
 
     const courtyard = (points, face) =>
@@ -189,7 +192,7 @@ module.exports = {
   (footprint "local:switch_mx_choc_reversible"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at -6.5 8.6 ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.12))))
+    (property "Reference" "${p.ref}" (at -6.5 8.6 ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     (attr exclude_from_pos_files exclude_from_bom)
     ${holes.join('\n    ')}
     ${pads.join('\n    ')}

@@ -12,6 +12,7 @@
 module.exports = {
   params: {
     designator: 'JP',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     gap: 0.3,
     pad_size: [1.0, 1.6],
     label: '',
@@ -28,8 +29,20 @@ module.exports = {
 
     const fmt = n => Number(n.toFixed(4))
 
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
+
     const label = face => !p.label ? '' :
-      `(fp_text user "${p.label}" (at 0 ${fmt(-pad_h / 2 - 0.9)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 0.8 0.8) (thickness 0.1))${face === 'B' ? ' (justify mirror)' : ''}))`
+      `(fp_text user "${p.label}" (at 0 ${fmt(-pad_h / 2 - 0.9)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`
 
     const smd = (num, x, face, net) =>
       `(pad "${num}" smd rect (at ${fmt(x)} 0 ${p.r}) (size ${pad_w} ${pad_h}) (layers "${face}.Cu" "${face}.Mask") ${net.str})`
@@ -38,9 +51,10 @@ module.exports = {
   (footprint "local:solder_jumper"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at 0 ${fmt(pad_h / 2 + 0.9)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.1))))
+    (property "Reference" "${p.ref}" (at 0 ${fmt(pad_h / 2 + 0.9)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${label('F')}
     ${label('B')}
+    ${silk_labels}
     ${courtyard('F')}
     ${courtyard('B')}
     ${smd(1, -pad_x, 'F', p.from)}

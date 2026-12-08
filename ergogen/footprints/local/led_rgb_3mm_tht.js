@@ -23,6 +23,7 @@
 module.exports = {
   params: {
     designator: 'LED',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     pitch: 1.7,
     flat_marker: 'bar',
     pad_diameter: 1.4,
@@ -37,6 +38,18 @@ module.exports = {
   },
   body: p => {
     const fmt = n => Number(n.toFixed(4))
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
     if (p.drill >= p.pad_diameter) throw new Error('led_rgb_3mm_tht: drill must be smaller than pad_diameter')
     const radius = p.flange_diameter / 2
     const pad_x = [-1.5, -0.5, 0.5, 1.5].map(k => k * p.pitch)
@@ -51,7 +64,7 @@ module.exports = {
     // vertical bar on the west side, in the gap between the pads of lead 1 and lead 2.
     const silk = face => {
       const line = (x1, y1, x2, y2) =>
-        `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.12) (type solid)))`
+        `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.15) (type solid)))`
       const clear_y = p.pad_diameter / 2 + 0.2
       const steps = 36
       const points = Array.from({ length: steps + 1 }, (_, i) => {
@@ -70,7 +83,7 @@ module.exports = {
     }
 
     const fab = face => ['R', p.common_label, 'G', 'B'].map((letter, i) =>
-      `(fp_text user "${letter}" (at ${fmt(pad_x[i])} 0 ${p.r}) (layer "${face}.Fab") (effects (font (size 0.8 0.8) (thickness 0.1))${face === 'B' ? ' (justify mirror)' : ''}))`
+      `(fp_text user "${letter}" (at ${fmt(pad_x[i])} 0 ${p.r}) (layer "${face}.Fab") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`
     ).join('\n    ')
 
     const pad = (num, x, shape, net) =>
@@ -80,9 +93,10 @@ module.exports = {
   (footprint "local:led_rgb_3mm_tht"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at 0 ${fmt(-radius - 0.9)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.1))))
+    (property "Reference" "${p.ref}" (at 0 ${fmt(-radius - 0.9)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${silk('F')}
     ${silk('B')}
+    ${silk_labels}
     ${fab('F')}
     ${fab('B')}
     ${p.include_courtyards ? courtyard('F') + '\n    ' + courtyard('B') : ''}

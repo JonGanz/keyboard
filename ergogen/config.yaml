@@ -176,6 +176,7 @@ pcbs:
           from: "{{col_net}}"
           to: "{{colrow}}_A"
           mx_label_position: [0, -6.9]  # clear of the diode silkscreen in the row gap
+          choc_label_position: [0, -8.25]  # 1.0 mm text: 0.14 mm to the Choc pad above and to the next row's diode body
       # key-local (0, +8.7): in the row gap north of the switch, turns with the key
       diode:
         what: local/diode_tht_do35_reversible
@@ -208,6 +209,9 @@ pcbs:
           reverse_mount: false
           only_required_jumpers: true
           show_instructions: false
+          labels:   # silkscreen on both faces: designator, and the jumper rule (bridge the rows 1-4 pads on the face the module is fitted on, never both)
+            - ["{ref}", 0, -3.24, 0]
+            - ["MCU HERE: BRIDGE 1-4", 0, -15.64, 0]
           pad_size: 1.8   # ring 0.4 mm (stock 1.7); the jumper vias stay 0.8 (footprint tracks)
           RAW: RAW
           GND: GND
@@ -257,7 +261,10 @@ pcbs:
         params:
           reversible: true
           symmetric: true
-          pad_extra: 0.1   # pads 1.7 x 2.3 / 1.7 x 3.4 (stock 1.6 x 2.2 / 1.6 x 3.3), ring 0.4 mm
+          pad_extra: 0.1   # pads 1.7 x 3.4 (tip), ring 0.4 mm (stock 1.6 x 3.3)
+          short_slot_length: 2.25   # pins 2, 3: slot 0.9 x 2.25 = 2.5x (JLCPCB plated slot rule; stock 1.5 = 1.67x)
+          short_pad_length: 2.75    # pad 1.7 x 2.75, ring 0.25 mm at the slot ends, 0.25 mm gap between pins 2 and 3 (3.0 pitch)
+          labels: [["{ref}", 0, 5.31, 90]]
           TP: TRRS_VCC
           R2: TRRS_SERIAL
           SL: GND
@@ -269,12 +276,16 @@ pcbs:
           pitch: 5.08   # pad stays 1.6 (ring 0.35): the east pad is 0.5 mm from the board edge (same for R1: silkscreen circle)
           body: rect
           body_size: [5.0, 3.0]
+          labels: [["{ref}", 0, 0, 0]]
           from: VCC
           to: TRRS_VCC
       res_serial:
         what: local/passive_tht_2pin
         where: ctrl_res_serial
         params:
+          body_size: [2.6, 2.6]   # silk circle: the default 2.5 clips against the mask opening once the stroke is 0.15 mm
+          courtyard_margin: 0.2   # courtyard unchanged (1.5 mm radius)
+          labels: [["{ref}", -3.4, 0, 90]]
           from: SERIAL
           to: TRRS_SERIAL
       reset:
@@ -296,11 +307,18 @@ pcbs:
           pad_size: [1.5, 1.9]   # ring 0.375 mm at the sides, 0.575 at the ends (stock 1.2 x 1.75)
           BAT_P: BAT_P
           BAT_N: GND
+          labels:   # JST OFF = connector on this face, leave this face's jumper pair open; else ON = connector on the other face, bridge this pair
+            - ["JST OFF", 0, 3.8, 0]
+            - ["else ON", 0, 5.05, 0]
+            - ["{ref}", 0, 8.9, 0]
       battery_jumper:
         what: local/solder_jumper
         where: ctrl_jumper
         params:
-          label: BAT nano
+          labels:   # bridge for nice!nano only (decision 3b)
+            - ["{ref}", 0, -4.74, 0]
+            - ["BRIDGE", 0, -3.24, 0]
+            - ["nano", 0, -1.74, 0]
           from: BAT_P
           to: BAT_SW
       power:
@@ -308,7 +326,9 @@ pcbs:
         where: ctrl_power
         params:
           pin_pad: 1.7   # ring 0.4 mm (stock 1.6)
-          leg_pad: [1.4, 2.4]   # width limited by the board edge (0.5 mm); length +0.2 (ring 0.4 at the ends)
+          leg_slot: [0.8, 2.0]   # 2.5x (JLCPCB plated slot rule; stock 1.6 = 2.0x)
+          leg_pad: [1.4, 2.8]   # width limited by the board edge (0.5 mm); ring 0.4 mm at the slot ends
+          labels: [["{ref}", -4.6, -1.34, 90]]
           from: BAT_SW
           to: RAW
       # Optional RGB status LED, common cathode (wireless builds); series resistors on the GPIO side
@@ -318,6 +338,7 @@ pcbs:
         params:
           pad_diameter: 1.49   # pitch 1.7 mm, copper gap 0.21 (stock 1.4): ring 0.295 mm
           flat_marker: stubs   # the bar between pad 1 and 2 would clip in the 0.21 mm gap
+          labels: [["{ref}", 0.4, 2.53, 0]]
           red: LED_R_K
           common: GND
           green: LED_G_K
@@ -326,7 +347,7 @@ pcbs:
         what: local/passive_tht_2pin
         where: ctrl_led_res
         adjust: {shift: [-3.0, 0], rotate: 90}
-        params: {designator: RLR, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_R, to: LED_R_K}
+        params: {labels: [["R", -1.65, 0.48, 0]], designator: RLR, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_R, to: LED_R_K}
       led_res_g:
         what: local/passive_tht_2pin
         where: ctrl_led_res
@@ -336,7 +357,7 @@ pcbs:
         what: local/passive_tht_2pin
         where: ctrl_led_res
         adjust: {shift: [3.0, 0], rotate: 90}
-        params: {designator: RLB, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_B, to: LED_B_K}
+        params: {labels: [["B", 1.65, 0.88, 0]], designator: RLB, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_B, to: LED_B_K}
       # Optional underglow (reverse-mount SK6812MINI-E, 3.6 x 3.1 mm cutout each), VCC from the controller (ext-power switched on nice!nano)
       underglow:
         what: local/led_sk6812mini_e_underglow
@@ -345,6 +366,7 @@ pcbs:
           reversible: true
           via_size: 0.9   # ring 0.25 mm (stock 0.8); 1.0 breaks the 0.2 mm clearance to the footprint tracks
           reverse_mount: true   # lens down through the cutout, LED on the key-side face of each half
+          labels: [["{ref}", 4.5, 0, 90]]
           side: B
           P1: VCC
           P2: "{{ug_out}}"
@@ -361,17 +383,18 @@ pcbs:
           pin_2: UNDERGLOW
           pin_3: GND
           pin_labels: 5V,DAT,GND
-          label: UG STRIP
-          label2: WIRED ONLY
+          label: WIRED ONLY   # one row: two rows of 1.0 mm text no longer fit between the header and the board edge
       # Optional EC11 (wired builds): A/C on the LED_R/LED_G nets, common B on GND, push switch parallel to T5
       encoder:
         what: local/rotary_encoder_ec11_ec12
         where: ctrl_encoder
         params:
           reversible: true
+          labels: [["{ref}", 1.0, 0, 90]]
           terminal_drill_length: 1.25   # 2.5x the 0.5 mm slot width (JLCPCB)
           terminal_pad: [1.8, 1.3]      # ring 0.275 mm at the slot ends (1.85 left only 0.2504 mm hole clearance to the S31 NPTH hole, limit 0.25), 0.4 mm at the sides (stock 1.6 x 1.1)
-          mounting_pad_extra: 0.8       # ring 0.4 mm (stock 0.3 extra, ring 0.15)
+          mounting_holes_height: 3.1    # mounting slot 3.1 x 1.5 mm = 2.07x (JLCPCB: >= 2x; stock 2.3 = 1.53x); the EC11 tab is ~1.4 wide, a longer slot only loosens it along its length
+          mounting_pad_extra: 0.5       # pad 3.6 x 2.0, ring 0.25 mm (stock 0.3 extra, ring 0.15); more would touch the D31 pad (gap 0.217 mm now)
           A: LED_R
           B: GND
           C: LED_G
