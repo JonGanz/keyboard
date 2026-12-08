@@ -1,0 +1,407 @@
+"""Parametric 3D-printable case, left half (phase 5, Choc v1). The right half is the X mirror (the PCB is reversible, the case is not).
+
+Why Python and not OpenSCAD: openscad is not installed here (no sudo), so the model is built with manifold3d + shapely
+like tools/footprint_print_stl.py. Every parameter is in PARAMS below; override on the command line: --name value.
+
+Usage: .venv/bin/python case/case.py [--out build/case] [--pcb build/route/main-routed.kicad_pcb] [--param value ...]
+Writes {left,right}-{top,bottom}.stl and fit-test-{left,right}.stl, and prints the size summary.
+
+Frame: model x = KiCad x, model y = -KiCad y (north is +y), z up; z = 0 is the PCB underside, the PCB occupies
+z 0..pcb_t, keys point +z. Bottom plate below z = -floor_depth.
+"""
+import math
+import os
+import sys
+
+import manifold3d as m3d
+from shapely import affinity
+from shapely.geometry import Point, box
+from shapely.ops import unary_union
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "tools"))
+import board as boardmod  # noqa: E402
+from footprint_print_stl import cross_section, write_stl  # noqa: E402
+
+# ---------------------------------------------------------------- parameters (mm unless noted)
+PARAMS = {
+    # --- build variant
+    "controller": "nice_nano",     # nice_nano (USB-C) | pro_micro (micro-USB)
+    "mcu_socketed": False,         # False: module on 2.54 mm male header plastic; True: female socket (8.5 mm)
+    "switch": "choc",              # choc only; mx = phase 7 (not implemented)
+    "trrs": False,                 # wired builds: TRRS jack opening, PTC + serial resistor in the bump
+    "encoder": False,              # wired builds: EC11 knob opening at ctrl_encoder, T5 plate cutout dropped (decision 18)
+    "underglow": False,            # wired Pro Micro only (decisions 25/30/32): lens clearance on the floor side
+    "strip_header": False,         # wired build: JUG1 strip header, needs 8.5 mm on the floor side
+    "battery": None,               # None = on for nice_nano, off for pro_micro (LiPo pocket + JST clearance)
+    "status_led": None,            # None = on for wireless (not trrs): LED1 + resistors sit in the bump
+    # --- shell
+    "wall": 2.5,                   # wall thickness (research: 2.5 mm)
+    "gap": 0.6,                    # PCB edge to cavity wall (check wants >= 0.5)
+    "plate_t": 1.3,                # switch plate thickness; research: Choc plate 1.2-1.5 mm at the cutouts (assumed 1.3)
+    "plate_gap": 2.2,              # PCB top to plate underside (assumed 2.2: socket/stem seat, docs/plan.md phase 3 "Choc ~2.2 mm")
+    "cut": 13.8,                   # Choc v1 plate cutout (13.8 square, Kailh drawing)
+    "cut_comp": 0.0,               # added to the cutout for printing tolerance; tune with the fit test
+    "roof_t": 1.5,                 # roof thickness of the raised bump over tall parts
+    "skirt": 1.5,                  # bump wall thickness
+    "top_clear": 0.5,              # tallest top-face part to bump ceiling
+    "floor_clear": 0.5,            # tallest floor-side part to bottom plate
+    "foam": 0.0,                   # extra depth for 1-2 mm foam under the PCB (research); 0 = none, adds to floor depth
+    # --- bottom plate
+    "bottom_t": 2.4,
+    "lip_w": 1.2, "lip_h": 1.2, "lip_tol": 0.25,   # locating lip that drops inside the cavity wall
+    "fastener": "boss",            # boss: M2 self-tapping into printed boss | insert: M2 heat-set insert in the boss
+    "boss_d": 3.6,                 # top boss OD; limited by the 2.0 mm hole keep-out radius of the PCB
+    "boss_hole_d": 1.7,            # printed pilot hole for M2
+    "insert_hole_d": 3.0,          # heat-set insert bore (assumed M2 short insert, OD 3.2: wall only 0.3-0.4 mm, see README)
+    "insert_depth": 3.0,           # insert / pilot depth from the PCB top face up
+    "standoff_d": 3.6,             # bottom plate standoff OD
+    "screw_d": 2.4, "head_d": 4.2, "head_h": 1.4,  # clearance hole and counterbore for an M2 pan head
+    # --- battery pocket (decision 3a)
+    "battery_dims": (59.0, 37.0, 3.0),  # 303759 LiPo: along x, along y, thickness
+    "battery_swell": 0.5,          # allowance over the 3.0 mm cell
+    "battery_rib_h": 2.0, "battery_rib_w": 1.2, "battery_gap": 0.5,
+    "battery_lead_side": "east",   # cell end the leads leave (ASSUMED, unknown): cable gap in the rib frame
+    "battery_cable_w": 8.0,
+    # --- openings
+    "usb_tol": 1.0,                # receptacle opening = receptacle + this
+    "plug_recess": 2.0,            # outer part of the USB opening widened to the plug overmold
+    "trrs_open": (8.0, 7.0),       # TRRS plug opening width x height (assumed; PJ-320A plug barrel 6 mm)
+    "reset_hole_d": 2.4,           # pin hole above the tact switch
+    "power_margin": 0.5,           # lever slot margin each side
+    "power_notch_depth": 0.5,      # outer face notch around the lever (decision 19)
+    "power_wall_extra": 0.5,       # wall 0.5 mm thicker at the lever (decision 19)
+    "encoder_bore_d": 9.0,         # EC11 M7 bushing, clearance
+    # --- tenting hook (decision 10 OPEN: no mechanism chosen)
+    "tent": "none",                # none only; see tent_hook() and README for the options
+    # --- fit-test window (KiCad frame x0, y0, x1, y1): controller north edge + east strip
+    "fit_window": (100.0, -78.0, 142.0, -39.0),
+}
+
+# Heights above the PCB TOP face (z = pcb_t), part -> (mm, source). ASSUMED unless a source is named.
+TOP_HEIGHTS = {
+    "ctrl_mcu": None,  # computed: header + module + pins
+    "ctrl_trrs": (5.0, "assumed, PJ-320A body"),
+    "ctrl_ptc": (8.0, "assumed, radial 5.08 mm pitch PTC standing"),
+    "ctrl_res_serial": (5.5, "assumed, axial resistor standing (3.6 body + lead)"),
+    "ctrl_reset": (4.3, "assumed, PTS636 SL43 plunger"),
+    "ctrl_power": (4.7, "datasheet drawing docs/ref/sk12d07vg-drawing.png (body 4.7)"),
+    "ctrl_led": (6.0, "assumed, 3 mm LED seated"),
+    "ctrl_led_res": (5.5, "assumed, axial resistor standing"),
+    "ctrl_encoder": (6.5, "assumed, EC11 body without shaft"),
+}
+MODULE_T = 1.6          # nice!nano / Pro Micro module PCB, assumed
+MODULE_TIPS = 1.0       # solder joints and pin tips over the module, assumed
+HEADER_PLASTIC = 2.54   # male header body
+FEMALE_SOCKET = 8.5     # female header, assumed typical
+USB = {  # receptacle width, height, plug overmold width, height; all ASSUMED typical values
+    "nice_nano": (8.94, 3.26, 13.0, 7.0),
+    "pro_micro": (7.5, 2.6, 11.0, 8.0),
+}
+USB_OVERHANG = 1.1      # receptacle front past the module edge, assumed
+LEVER_W, LEVER_TRAVEL, LEVER_Z, LEVER_H, LEVER_LEN = 2.0, 2.0, 2.55, 2.0, 4.0  # drawing: width 2, travel 2, centre 2.55 above the PCB top
+TRRS_CENTRE_Z = 2.5     # jack bore centre above the PCB top, assumed
+# Floor-side heights below the PCB underside, mm. ASSUMED unless a source is named.
+FLOOR_HEIGHTS = {
+    "socket_choc": (2.0, "assumed, Kailh Choc hotswap socket"),
+    "diode": (2.5, "1N4148 DO-35 body 2.0 mm + lead bend (datasheet body max 2.0)"),
+    "tails": (1.5, "assumed, trimmed through-hole pin tails + joint"),
+    "jst": (6.0, "assumed, S2B-PH-K side entry connector"),
+    "underglow": (0.5, "assumed, SK6812MINI-E lens through the cutout"),
+    "strip_header": (8.5, "assumed, 2.5 plastic + 6 mm mating pin pointing down"),
+    "encoder_tails": (2.0, "assumed, EC11 terminals"),
+}
+PCB_T = 1.6
+
+
+def battery_frame(p, board, floor_z):
+    """Ribs around the LiPo on the bottom plate, with a gap on the lead side (cable channel towards JST1)."""
+    if not p["battery"]:
+        return None
+    w, h, _ = p["battery_dims"]
+    cx, cy = board.points["ctrl_battery"]
+    inner = box(cx - w / 2 - p["battery_gap"], cy - h / 2 - p["battery_gap"], cx + w / 2 + p["battery_gap"], cy + h / 2 + p["battery_gap"])
+    ribs = inner.buffer(p["battery_rib_w"], join_style="mitre").difference(inner)
+    side = {"east": (1, 0), "west": (-1, 0)}.get(p["battery_lead_side"])
+    if side is None:
+        raise SystemExit("battery_lead_side must be east or west")
+    gx = cx + side[0] * (w / 2 + p["battery_gap"] + p["battery_rib_w"] / 2)
+    ribs = ribs.difference(box(gx - 3, cy - p["battery_cable_w"] / 2, gx + 3, cy + p["battery_cable_w"] / 2))
+    return prism(flip(ribs), floor_z, floor_z + p["battery_rib_h"])
+
+
+def boss_solid(p, board, geo):
+    """Top-shell bosses on the PCB top face, pilot / insert holes left open (cut by the caller)."""
+    parts, holes = [], []
+    bore = p["boss_hole_d"] if p["fastener"] == "boss" else p["insert_hole_d"]
+    for ref, (x, y, _d) in sorted(board.holes.items()):
+        top = geo["bump_top"] - p["roof_t"] - 0.01 if geo["bump_geom"].contains(Point(x, y)) else geo["plate_top"] - 0.01
+        parts.append(cylinder(x, -y, p["boss_d"] / 2, geo["pcb_top"], top))
+        holes.append(cylinder(x, -y, bore / 2, geo["pcb_top"] - 0.1, geo["pcb_top"] + p["insert_depth"]))
+    return union(parts), union(holes)
+
+
+def bottom_plate(p, board, geo):
+    """Removable floor: plate, locating lip, standoffs under the 7 holes, battery rib frame; screws enter from below."""
+    floor_z = -geo["floor_depth"]
+    plate = prism(flip(geo["outer"]), floor_z - p["bottom_t"], floor_z)
+    lip = geo["cavity"].buffer(-p["lip_tol"]).difference(geo["cavity"].buffer(-p["lip_tol"] - p["lip_w"]))
+    parts = [plate, prism(flip(lip), floor_z, floor_z + p["lip_h"])]
+    cuts = []
+    for ref, (x, y, _d) in sorted(board.holes.items()):
+        parts.append(cylinder(x, -y, p["standoff_d"] / 2, floor_z, 0.0))
+        cuts.append(cylinder(x, -y, p["screw_d"] / 2, floor_z - p["bottom_t"] - 0.1, 0.1))
+        cuts.append(cylinder(x, -y, p["head_d"] / 2, floor_z - p["bottom_t"] - 0.1, floor_z - p["bottom_t"] + p["head_h"]))
+    frame = battery_frame(p, board, floor_z)
+    if frame is not None:
+        parts.append(frame)
+    return union(parts) - union(cuts)
+
+
+def build(p, board):
+    """Left-half meshes {top, bottom, pcb} plus info dict (levels, openings, bosses for the checker)."""
+    geo = levels(p, board)
+    top, openings = top_shell(p, board, geo)
+    bottom = bottom_plate(p, board, geo)
+    top, bottom = tent_hook(p, top, bottom, geo)
+    pcb = prism(flip(board.outline), 0.0, PCB_T)
+    return {"top": top, "bottom": bottom, "pcb": pcb}, {"geo": geo, "openings": openings}
+
+
+def bump_zone(p, board, geo):
+    """Polygon (KiCad frame) of the raised roof over the tall top-face parts, and its ceiling height."""
+    names = ["ctrl_mcu", "ctrl_reset", "ctrl_power"]
+    if p["trrs"]:
+        names += ["ctrl_trrs", "ctrl_ptc", "ctrl_res_serial"]
+    if p["status_led"]:
+        names += ["ctrl_led", "ctrl_led_res"]
+    if p["encoder"]:
+        names += ["ctrl_encoder"]
+    heights = top_heights(p)
+    boxes = [power_body(board) if n == "ctrl_power" else board.parts[n] for n in names]
+    zone = unary_union([b.buffer(0.6, join_style="mitre") for b in boxes])
+    zone = zone.buffer(3.0, join_style="mitre").buffer(-3.0, join_style="mitre").intersection(geo["cavity"])
+    return zone, max(heights[n] for n in names)
+
+
+def cylinder(x, y, r, z0, z1):
+    return m3d.Manifold.cylinder(z1 - z0, r, r, 48).translate((x, y, z0))
+
+
+def fit_test(p, top, board):
+    """Slice of the top shell around the controller / USB / TRRS / reset / power-switch edge."""
+    x0, y0, x1, y1 = p["fit_window"]
+    window = prism(flip(box(x0, y0, x1, y1)), -50, 50)
+    return top ^ window  # ^ is intersection in manifold3d
+
+
+def flip(geom):
+    """KiCad frame (y down) to model frame (y up)."""
+    return affinity.scale(geom, 1, -1, origin=(0, 0))
+
+
+def levels(p, board):
+    """All z levels and 2D shapes shared by the parts."""
+    if p["battery"] is None:
+        p["battery"] = p["controller"] == "nice_nano"
+    if p["status_led"] is None:
+        p["status_led"] = not p["trrs"]
+    if p["switch"] != "choc":
+        raise SystemExit("only switch=choc is implemented (MX case is phase 7)")
+    if p["controller"] not in USB:
+        raise SystemExit(f"controller must be one of {sorted(USB)}")
+    if p["fastener"] not in ("boss", "insert"):
+        raise SystemExit("fastener must be boss or insert")
+    if p["tent"] != "none":
+        raise SystemExit("tent: no mechanism chosen yet (decision 10 open); only 'none'")
+    geo = {"pcb_top": PCB_T}
+    floor_parts = [FLOOR_HEIGHTS["socket_choc"][0], FLOOR_HEIGHTS["diode"][0], FLOOR_HEIGHTS["tails"][0]]
+    if p["underglow"]:
+        floor_parts.append(FLOOR_HEIGHTS["underglow"][0])
+    if p["encoder"]:
+        floor_parts.append(FLOOR_HEIGHTS["encoder_tails"][0])
+    if p["battery"]:
+        floor_parts.append(FLOOR_HEIGHTS["jst"][0])
+    if p["strip_header"]:
+        floor_parts.append(FLOOR_HEIGHTS["strip_header"][0])
+    under_battery = max(FLOOR_HEIGHTS[k][0] for k in ("socket_choc", "diode", "tails")) + p["battery_dims"][2] + p["battery_swell"]
+    deepest = max(floor_parts + ([under_battery] if p["battery"] else []))
+    geo["floor_parts"] = deepest
+    geo["floor_depth"] = deepest + p["floor_clear"] + p["foam"]
+    geo["cavity"] = board.outline.buffer(p["gap"], quad_segs=8)
+    geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8)
+    geo["plate_bottom"] = PCB_T + p["plate_gap"]
+    geo["plate_top"] = geo["plate_bottom"] + p["plate_t"]
+    zone, tallest = bump_zone(p, board, geo)
+    geo["bump_geom"] = zone
+    geo["bump_tallest"] = tallest
+    geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
+    return geo
+
+
+def main(argv):
+    p = parse_args(argv)
+    out = p.pop("out")
+    pcb = p.pop("pcb")
+    board = boardmod.load(pcb)
+    os.makedirs(out, exist_ok=True)
+    meshes, info = build(p, board)
+    geo = info["geo"]
+    mirrored = {k: v.mirror((1, 0, 0)) for k, v in meshes.items()}
+    for side, parts in (("left", meshes), ("right", mirrored)):
+        for name in ("top", "bottom"):
+            write_stl(parts[name].to_mesh(), os.path.join(out, f"{side}-{name}.stl"))
+    fit = fit_test(p, meshes["top"], board)
+    write_stl(fit.to_mesh(), os.path.join(out, "fit-test-left.stl"))
+    write_stl(fit.mirror((1, 0, 0)).to_mesh(), os.path.join(out, "fit-test-right.stl"))
+    x0, y0, x1, y1 = geo["outer"].bounds
+    top_z = geo["plate_top"] if not geo["bump_geom"].area else geo["bump_top"]
+    print(f"outer {x1 - x0:.1f} x {y1 - y0:.1f} mm; floor depth {geo['floor_depth']:.2f}; "
+          f"height at keys {geo['floor_depth'] + geo['plate_top'] + p['bottom_t']:.1f}, at bump {geo['floor_depth'] + top_z + p['bottom_t']:.1f}")
+    print(f"top volume {meshes['top'].volume():.0f} mm3, bottom {meshes['bottom'].volume():.0f} mm3, fit test {fit.volume():.0f} mm3")
+    print(f"M2 screw length about {screw_length(p, geo):.1f} mm")
+
+
+def opening(name, cx, cy, cz, sx, sy, sz):
+    """Named box opening in the model frame (centre + size)."""
+    return {"name": name, "centre": (cx, cy, cz), "size": (sx, sy, sz)}
+
+
+def openings(p, board, geo):
+    """Wall and roof openings (model frame). Returns [opening dict]; the checker compares them with the board."""
+    zt = geo["pcb_top"]
+    out = []
+    mx, my = board.points["ctrl_mcu"]
+    north = -board.bounds()[1]  # model y of the PCB north edge
+    wall_out = north + p["gap"] + p["wall"]
+    usb_w, usb_h, plug_w, plug_h = USB[p["controller"]]
+    header = FEMALE_SOCKET if p["mcu_socketed"] else HEADER_PLASTIC
+    usb_z = zt + header - usb_h / 2  # module is turned over: receptacle hangs below the module underside
+    depth = wall_out + 1.0 - (north - 2.0)
+    out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"]))
+    out.append(opening("usb_plug", mx, wall_out - p["plug_recess"] / 2 + 0.5, usb_z, plug_w, p["plug_recess"] + 1.0, plug_h))
+    if p["trrs"]:
+        tx, _ = board.points["ctrl_trrs"]
+        tn = -board.footprints["TRRS1"][1]
+        w, h = p["trrs_open"]
+        out.append(opening("trrs", tx, (tn - 1.0 + wall_out + 1.0) / 2, zt + TRRS_CENTRE_Z, w, wall_out + 1.0 - (tn - 1.0), h))
+    rx, ry = board.points["ctrl_reset"]
+    r0, r1 = zt + TOP_HEIGHTS["ctrl_reset"][0], geo["bump_top"] + 1.0  # from the button top through the bump roof
+    out.append(opening("reset", rx, -ry, (r0 + r1) / 2, p["reset_hole_d"], p["reset_hole_d"], r1 - r0))
+    px, py = board.points["ctrl_power"]
+    east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
+    wall_east = east + p["gap"] + p["wall"] + p["power_wall_extra"]
+    slot_w = LEVER_W + LEVER_TRAVEL + 2 * p["power_margin"]
+    slot_x0 = px  # from the pin line outward
+    out.append(opening("power", (slot_x0 + wall_east + 1.0) / 2, -py, zt + LEVER_Z, wall_east + 1.0 - slot_x0, slot_w, LEVER_H + 2 * p["power_margin"]))
+    out.append(opening("power_notch", wall_east - p["power_notch_depth"] / 2 + 0.5, -py, zt + LEVER_Z,
+                       p["power_notch_depth"] + 1.0, slot_w + 6.0, LEVER_H + 2 * p["power_margin"] + 3.0))
+    if p["encoder"]:
+        ex, ey = board.points["ctrl_encoder"]
+        out.append(opening("encoder", ex, -ey, geo["bump_top"] - p["roof_t"] / 2, p["encoder_bore_d"], p["encoder_bore_d"], p["roof_t"] + 2.0))
+    return out
+
+
+def parse_args(argv):
+    p = dict(PARAMS)
+    p["out"] = os.path.join(HERE, "..", "build", "case")
+    p["pcb"] = boardmod.DEFAULT_PCB
+    i = 0
+    while i < len(argv):
+        name = argv[i].lstrip("-").replace("-", "_")
+        if not argv[i].startswith("--") or name not in p or i + 1 >= len(argv):
+            raise SystemExit(f"bad argument {argv[i]!r}; parameters: {', '.join(sorted(p))}")
+        raw = argv[i + 1]
+        old = p[name]
+        try:
+            if isinstance(old, bool):
+                p[name] = raw.lower() in ("1", "true", "yes")
+            elif old is None:
+                p[name] = raw.lower() in ("1", "true", "yes")
+            elif isinstance(old, tuple):
+                p[name] = tuple(float(v) for v in raw.split(","))
+            elif isinstance(old, (int, float)):
+                p[name] = float(raw)
+            else:
+                p[name] = raw
+        except ValueError:
+            raise SystemExit(f"bad value {raw!r} for {name}")
+        i += 2
+    return p
+
+
+def power_body(board):
+    """Power switch body in the board frame: rotated -90, so 4.4 mm along x and 8.7 mm along y."""
+    x, y = board.points["ctrl_power"]
+    return box(x - 2.2, y - 4.35, x + 2.2, y + 4.35)
+
+
+def prism(geom, z0, z1):
+    """Extrude a shapely geometry (already in the model frame) between z0 and z1."""
+    if geom.is_empty:
+        return m3d.Manifold()
+    return m3d.Manifold.extrude(cross_section(geom), z1 - z0).translate((0, 0, z0))
+
+
+def screw_length(p, geo):
+    """Head seat to thread end: plate below the counterbore + floor depth + PCB + thread engagement."""
+    return p["bottom_t"] - p["head_h"] + geo["floor_depth"] + PCB_T + p["insert_depth"]
+
+
+def tent_hook(p, top, bottom, geo):
+    """OPEN (decision 10): no tenting mechanism chosen. Hook point for the chosen mechanism; flat feet for now.
+
+    Options and geometry consequences are in case/README.md. A mechanism that attaches to the bottom plate (magnets,
+    tripod insert, puck) would add features to `bottom` here; one that changes the angle of the whole case would
+    rotate both parts about the tenting axis and need the floor depth recomputed.
+    """
+    return top, bottom
+
+
+def top_heights(p):
+    """Top-face part heights above the PCB top face, per ctrl_* name."""
+    header = FEMALE_SOCKET if p["mcu_socketed"] else HEADER_PLASTIC
+    heights = {k: v[0] for k, v in TOP_HEIGHTS.items() if v}
+    heights["ctrl_mcu"] = header + MODULE_T + MODULE_TIPS
+    return heights
+
+
+def top_shell(p, board, geo):
+    """Walls, switch plate, raised bump, bosses, openings. Open at the bottom (bottom plate closes it)."""
+    floor_z = -geo["floor_depth"]
+    outer, cavity = flip(geo["outer"]), flip(geo["cavity"])
+    bump_outer = flip(geo["bump_geom"].buffer(p["skirt"], join_style="mitre").intersection(geo["outer"]))
+    bump_inner = flip(geo["bump_geom"])
+    body = prism(outer, floor_z, geo["plate_top"])
+    px, py = board.points["ctrl_power"]
+    east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
+    bulge = flip(box(east + p["gap"] + p["wall"] - 1.0, py - 6.0, east + p["gap"] + p["wall"] + p["power_wall_extra"], py + 6.0))
+    wall_bulge = prism(bulge, floor_z, geo["plate_top"])
+    body = body + wall_bulge + prism(bump_outer, geo["plate_top"] - 0.01, geo["bump_top"])
+    void = prism(cavity, floor_z - 0.01, geo["plate_bottom"]) + prism(bump_inner, geo["plate_bottom"] - 0.01, geo["bump_top"] - p["roof_t"])
+    shell = body - void
+    bosses, pilot = boss_solid(p, board, geo)
+    shell = (shell + bosses) - pilot
+    cutouts = []
+    half = (p["cut"] + p["cut_comp"]) / 2
+    for ref, (x, y, a) in sorted(board.keys.items()):
+        if p["encoder"] and ref == boardmod.T5_REF:
+            continue
+        cutouts.append(boardmod.rotate_square(x, y, a, half))
+    shell = shell - prism(flip(unary_union(cutouts)), geo["plate_bottom"] - 0.1, geo["plate_top"] + 0.1)
+    ops = openings(p, board, geo)
+    for o in ops:
+        shell = shell - m3d.Manifold.cube(o["size"], True).translate(o["centre"])
+    return shell, ops
+
+
+def union(parts):
+    parts = [x for x in parts if x is not None]
+    if not parts:
+        return m3d.Manifold()
+    return m3d.Manifold.batch_boolean(parts, m3d.OpType.Add)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
