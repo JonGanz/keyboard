@@ -108,7 +108,7 @@ points:
     ctrl_led:
       anchor: {ref: matrix_c6_num, shift: [6.5, 12.2]}
     ctrl_led_res:
-      anchor: {ref: matrix_c6_num, shift: [-3.2, 12.2]}
+      anchor: {ref: matrix_c6_num, shift: [-2.2, 12.2]}
     # Back face: battery connector + solder jumper under the controller, LiPo under the keys
     ctrl_jst:
       anchor: {ref: ctrl_mcu, shift: [0, -8.6]}
@@ -406,7 +406,7 @@ outlines:
         - {shift: [0.000, -0.250]}
         - {shift: [0.015, -0.116]}
         - {shift: [0.116, -0.015]}
-        - {shift: [19.313, 0.000]}
+        - {shift: [20.313, 0.000]}
         - {shift: [0.116, 0.015]}
         - {shift: [0.031, 0.239]}
         - {shift: [0.156, 0.553]}
@@ -414,7 +414,7 @@ outlines:
         - {shift: [0.432, 0.379]}
         - {shift: [0.521, 0.240]}
         - {shift: [0.568, 0.082]}
-        - {shift: [14.920, 0.000]}
+        - {shift: [13.920, 0.000]}
         - {shift: [0.122, 0.016]}
         - {shift: [0.058, 0.077]}
         - {shift: [0.440, 0.421]}
