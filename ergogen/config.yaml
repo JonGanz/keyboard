@@ -136,23 +136,26 @@ points:
       anchor: {shift: [49.0, 36.2]}
     ctrl_hole_7:
       anchor: {shift: [-7.0, 9.2]}
-    # Underglow SK6812MINI-E, case-floor face, daisy chain in numbering order, data in from D3 (UNDERGLOW). Proposal from
+    # Underglow SK6812MINI-E (wired build only, 6 per half), key-side face, daisy chain in numbering order, data in from D3 (UNDERGLOW). Proposal from
     # tools/underglow_positions.py (--count N regenerates; to drop LEDs delete the highest numbers).
     ctrl_ug_1:
-      anchor: {shift: [45.98, -5.86], rotate: 0}
+      anchor: {shift: [107.47, -1.36], rotate: 90}
       key: {ug_in: UNDERGLOW, ug_out: UG_1}
     ctrl_ug_2:
-      anchor: {shift: [61.98, -4.36], rotate: 0}
+      anchor: {shift: [98.97, -16.36], rotate: 90}
       key: {ug_in: UG_1, ug_out: UG_2}
     ctrl_ug_3:
-      anchor: {shift: [77.47, -6.86], rotate: 0}
+      anchor: {shift: [87.47, -7.36], rotate: 0}
       key: {ug_in: UG_2, ug_out: UG_3}
     ctrl_ug_4:
-      anchor: {shift: [93.97, -9.36], rotate: 0}
+      anchor: {shift: [77.47, -10.86], rotate: 90}
       key: {ug_in: UG_3, ug_out: UG_4}
     ctrl_ug_5:
-      anchor: {shift: [102.97, -14.36], rotate: 90}
+      anchor: {shift: [62.48, -4.36], rotate: 0}
       key: {ug_in: UG_4, ug_out: UG_5}
+    ctrl_ug_6:
+      anchor: {shift: [45.98, -5.86], rotate: 0}
+      key: {ug_in: UG_5, ug_out: UG_6}
 # Full PCB: outline, 31 switches, 31 diodes, 7 mounting holes (stage A) plus controller, TRRS, power, LED, encoder, underglow (stage B).
 # Nets (col2row, layout/pin_map.yaml): switch from = COLn, switch to / diode anode = <key>_A, diode cathode = ROWn.
 pcbs:
