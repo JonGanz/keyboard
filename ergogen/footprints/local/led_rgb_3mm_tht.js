@@ -14,6 +14,8 @@
 //   common_label: default 'K', letter on the fab layers for the common lead ('K' common cathode, 'A' anode)
 //   drill: default 0.9
 //   flange_diameter: default 3.4 (3 mm LED), body outline
+//   flat_marker: default 'bar' (flat-edge bar across the pad row); 'stubs' = two short bars outside the pads, for
+//     narrow pad gaps
 //   include_courtyards: default true
 //   pad_diameter: default 1.4
 //   pitch: default 1.7 (lead pitch; leads are bent to fit, check the ordered part)
@@ -22,6 +24,7 @@ module.exports = {
   params: {
     designator: 'LED',
     pitch: 1.7,
+    flat_marker: 'bar',
     pad_diameter: 1.4,
     drill: 0.9,
     flange_diameter: 3.4,
@@ -59,7 +62,11 @@ module.exports = {
         .filter(([a, b]) => Math.abs(a[1]) > clear_y && Math.abs(b[1]) > clear_y)
         .map(([a, b]) => line(a[0], a[1], b[0], b[1]))
       const flat_x = (pad_x[0] + pad_x[1]) / 2
-      return [...arcs, line(flat_x, -clear_y, flat_x, clear_y)].join('\n    ')
+      // 'bar' crosses the pad row; 'stubs' keeps the silkscreen out of the (narrow) gap between lead 1 and 2
+      const marker = p.flat_marker === 'stubs'
+        ? [line(flat_x, -clear_y - 0.5, flat_x, -clear_y), line(flat_x, clear_y, flat_x, clear_y + 0.5)]
+        : [line(flat_x, -clear_y, flat_x, clear_y)]
+      return [...arcs, ...marker].join('\n    ')
     }
 
     const fab = face => ['R', p.common_label, 'G', 'B'].map((letter, i) =>

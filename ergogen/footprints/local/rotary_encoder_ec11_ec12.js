@@ -1,8 +1,8 @@
-// Local copy of ceoloide/rotary_encoder_ec11_ec12.js (MIT, (c) 2023 Marco Massarelli). Only change: new parameter
-// terminal_drill_length (default 1.0 = ceoloide) for the plated slot of the pads A, B, C, S1, S2. JLCPCB wants a plated
-// slot length >= 2x width, recommended >= 2.5x: the config sets 1.25 (x 0.5 mm wide). The 1.6 x 1.1 mm pad is unchanged:
-// the slot is centred on the pad with its long axis along the pad's long axis (same rotation p.r), ring 0.175 mm at the
-// ends and 0.30 mm at the sides. Original header follows.
+// Local copy of ceoloide/rotary_encoder_ec11_ec12.js (MIT, (c) 2023 Marco Massarelli). Changes (all defaults except
+// terminal_drill_length reproduce ceoloide): (1) terminal_drill_length for the plated slot of the pads A, B, C, S1, S2
+// (JLCPCB wants a plated slot length >= 2x width, recommended >= 2.5x: the config sets 1.25 x 0.5 mm); (2) terminal_pad
+// [length, width] for the copper of those pads (slot centred, same axes); (3) mounting_pad_extra for the copper of the
+// plated 2.3 x 1.5 mm mounting slots. Larger copper = larger annular rings, drills unchanged. Original header follows.
 
 /*
 Copyright (c) 2023 Marco Massarelli
@@ -36,6 +36,11 @@ Datasheet:
   https://www.soundwell.hk/ec12-rotary-encoder.html
 
 Params:
+  terminal_pad: default is [1.6, 1.1] (mm) (local addition)
+    [length, width] of the copper of pads A, B, C, S1, S2, same axes as the slot (the slot is centred, so
+    ring = (length - terminal_drill_length) / 2 at the ends, (width - 0.5) / 2 at the sides).
+  mounting_pad_extra: default is 0.3 (mm) (local addition)
+    mm added to the 2.3 x 1.5 mm plated mounting slots for the copper (ring = extra / 2).
   terminal_drill_length: default is 1.0 (mm) (local addition)
     length of the plated terminal slot (width stays 0.5) of pads A, B, C, S1, S2.
   side: default is F for Front
@@ -104,6 +109,8 @@ module.exports = {
     mounting_holes_width: 1.5,
     encoder_pads_position: 7.5,
     terminal_drill_length: 1.0,
+    terminal_pad: [1.6, 1.1],
+    mounting_pad_extra: 0.3,
     encoder_3dmodel_filename: '',
     encoder_3dmodel_xyz_offset: [0, 0, 0],
     encoder_3dmodel_xyz_rotation: [0, 0, 0],
@@ -131,18 +138,18 @@ module.exports = {
       (effects (font (size 1 1) (thickness 0.15))${p.side == 'F' ? ' (justify mirror)' : ''})
     )`:''}
     (attr through_hole)
-    (pad "A" thru_hole oval (at 2.5 ${p.encoder_pads_position} ${p.r}) (size 1.6 1.1) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.A})
-    (pad "B" thru_hole oval (at 0 ${p.encoder_pads_position} ${p.r}) (size 1.6 1.1) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.B})
-    (pad "C" thru_hole oval (at -2.5 ${p.encoder_pads_position} ${p.r}) (size 1.6 1.1) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.C})
+    (pad "A" thru_hole oval (at 2.5 ${p.encoder_pads_position} ${p.r}) (size ${p.terminal_pad[0]} ${p.terminal_pad[1]}) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.A})
+    (pad "B" thru_hole oval (at 0 ${p.encoder_pads_position} ${p.r}) (size ${p.terminal_pad[0]} ${p.terminal_pad[1]}) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.B})
+    (pad "C" thru_hole oval (at -2.5 ${p.encoder_pads_position} ${p.r}) (size ${p.terminal_pad[0]} ${p.terminal_pad[1]}) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.C})
     `
     const momentary_switch_pads = `
-    (pad "S1" thru_hole oval (at -2.5 -7 ${p.r}) (size 1.6 1.1) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.S1})
-    (pad "S2" thru_hole oval (at 2.5 -7 ${p.r}) (size 1.6 1.1) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.S2})
+    (pad "S1" thru_hole oval (at -2.5 -7 ${p.r}) (size ${p.terminal_pad[0]} ${p.terminal_pad[1]}) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.S1})
+    (pad "S2" thru_hole oval (at 2.5 -7 ${p.r}) (size ${p.terminal_pad[0]} ${p.terminal_pad[1]}) (drill oval ${p.terminal_drill_length} 0.5) (layers "*.Cu" "*.Mask") ${p.S2})
     `
     const plated_mp = `
     (pad "" thru_hole roundrect
       (at -${p.mounting_holes_position} 0 ${p.r - 90})
-      (size ${p.mounting_holes_height+0.3} ${p.mounting_holes_width+0.3})
+      (size ${p.mounting_holes_height + p.mounting_pad_extra} ${p.mounting_holes_width + p.mounting_pad_extra})
       (drill oval ${p.mounting_holes_height} ${p.mounting_holes_width})
       (layers "*.Cu" "*.Mask")
       (roundrect_rratio 0)
@@ -151,7 +158,7 @@ module.exports = {
     )
     (pad "" thru_hole roundrect
       (at ${p.mounting_holes_position} 0 ${p.r - 90})
-      (size ${p.mounting_holes_height+0.3} ${p.mounting_holes_width+0.3})
+      (size ${p.mounting_holes_height + p.mounting_pad_extra} ${p.mounting_holes_width + p.mounting_pad_extra})
       (drill oval ${p.mounting_holes_height} ${p.mounting_holes_width})
       (layers "*.Cu" "*.Mask")
       (roundrect_rratio 0)
