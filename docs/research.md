@@ -81,3 +81,10 @@ Sources: https://blog.keeb.io/kailh-choc-v2-switch-comparison/, https://deskthor
 - Not verified: Iris rev 6/7, Corne v4, Ferris/Sweep (likely none), exact positions (PCB images not read).
 - Convention: 6 per half, top-mount on the back face, on VCC (5 V assumed). None found using reverse-mount SK6812MINI-E for underglow.
 - Diffusion: light through a translucent bottom plate/case or the gap under the board (splitkb FAQ); no diffusers found.
+
+## Routing tools (2026-12-07)
+
+- Freerouting v2.6.0 (github.com/freerouting/freerouting/releases/tag/v2.6.0), native CLI `freerouting-cli-2.6.0-linux-x64.tar.gz`, SHA256 `dafccebde17577c6752e755eaba40504a6b37df03842b57be8b1bc9d17132445` (matches the release checksums file). Installed in `~/.local/share/freerouting/cli/freerouting-cli`, run from `/tmp`.
+- The v2.6.0 jar (SHA256 `a2929fe37767a71d119f52ac99a1615a9aa2b0538742fa514ddafd72a7785729`, also in that directory) needs Java 25 (class file 69); only Java 17 is installed, hence the native CLI.
+- Flags: `-de in.dsn -do out.ses -mp passes` (also `-mt threads`, `-is sequential|prioritized`, `-dr rules`). About 45 s per pass on this board.
+- KiCad: no DSN/SES in `kicad-cli`; the `pcbnew` Python module exists only in `/usr/bin/python3` (KiCad 9.0.8), not in the pyenv / `.venv` python. KiCad 9 stores net classes and design rules in `.kicad_pro`, not in the `.kicad_pcb`, so `tools/pcb_setup.py` writes it.

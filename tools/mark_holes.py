@@ -15,7 +15,8 @@ def main(pcb_path, svg_path, mirror):
     with open(pcb_path) as f:
         pcb = f.read()
     xs, ys = [], []
-    for m in re.finditer(r"\(gr_line \(start ([-\d.]+) ([-\d.]+)\) \(end ([-\d.]+) ([-\d.]+)\) \(layer Edge\.Cuts\)", pcb):
+    # Ergogen writes one-line gr_lines, KiCad saves multi-line ones with a stroke and a quoted layer.
+    for m in re.finditer(r"\(gr_line\s+\(start ([-\d.]+) ([-\d.]+)\)\s+\(end ([-\d.]+) ([-\d.]+)\)(?:(?!\(gr_|\(footprint ).)*?\(layer \"?Edge\.Cuts\"?\)", pcb, re.S):
         xs += [float(m[1]), float(m[3])]
         ys += [float(m[2]), float(m[4])]
     if not xs:
