@@ -370,7 +370,7 @@ pcbs:
         params:
           reversible: true
           terminal_drill_length: 1.25   # 2.5x the 0.5 mm slot width (JLCPCB)
-          terminal_pad: [1.85, 1.3]     # ring 0.30 mm at the slot ends (limit: 0.25 mm hole clearance to the S31 NPTH hole), 0.4 mm at the sides (stock 1.6 x 1.1)
+          terminal_pad: [1.8, 1.3]      # ring 0.275 mm at the slot ends (1.85 left only 0.2504 mm hole clearance to the S31 NPTH hole, limit 0.25), 0.4 mm at the sides (stock 1.6 x 1.1)
           mounting_pad_extra: 0.8       # ring 0.4 mm (stock 0.3 extra, ring 0.15)
           A: LED_R
           B: GND

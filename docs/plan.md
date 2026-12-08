@@ -67,7 +67,7 @@ Phases; each ends with something to check before moving on.
      | RLR/RLG/RLB (0.9) | 1.6 | 1.65 | 0.375 (0.35); courtyard vs D24 limits it |
      | F1 PTC, R1 (0.9) | 1.6 | 1.6 | 0.35; east pad 0.5 mm from the board edge, R1 silkscreen |
      | JUG1 (1.0) | 1.7 | 1.8 | 0.40 (0.35); 0.74 mm between pads |
-     | RE1 terminal slots (0.5 x 1.25) | 1.6 x 1.1 | 1.85 x 1.3 | 0.30 ends / 0.40 sides (0.175 / 0.30); the 0.25 mm hole clearance to the S31 NPTH hole (0.2504 now) limits the ends |
+     | RE1 terminal slots (0.5 x 1.25) | 1.6 x 1.1 | 1.8 x 1.3 | 0.275 ends / 0.40 sides (0.175 / 0.30); 1.85 left 0.2504 mm to the S31 NPTH hole (limit 0.25), 1.8 gives 0.269 mm |
      | RE1 mounting slots (2.3 x 1.5) | 2.6 x 1.8 | 3.1 x 2.3 | 0.40 (0.15) |
      | UG1-6 vias (0.4) | 0.8 | 0.9 | 0.25 (0.20); 1.0 breaks the 0.2 mm clearance to the footprint tracks |
 
