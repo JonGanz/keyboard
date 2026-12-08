@@ -7,7 +7,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Part | Spec / package | Qty per board | Qty total | Builds | Status | Source / notes |
 |---|---|---|---|---|---|---|
 | **Core** | | | | | | |
-| PCB (reversible) | 142 x 119 mm, 2 layers, 1.6 mm | 1 | 2 (order 5 min, fab MOQ) | all | to buy | JLCPCB/PCBWay, phase 4 (not routed yet) |
+| PCB (reversible) | 145 x 119 mm (edge box 145.01 x 118.82), 2 layers, 1.6 mm | 1 | 2 (order 5 min, fab MOQ) | all | to buy | JLCPCB/PCBWay; routed, gerber + drill zip `fab/main-routed-fab.zip` ready (phase 4), not ordered yet |
 | Diode | 1N4148 DO-35, 7.62 mm pitch | 31 | 68 | all | to buy | decision 9 (THT); +10% |
 | Switch | MX or Choc v1 (PG1350) | 31 (30 with encoder) | 62 | MX / Choc | to buy | Choc v1 for this build (decision 1); switch model TBD |
 | Hotswap socket, Choc | Kailh CPG135001S30 | 31 | 68 | Choc | to buy | +10%; only if Choc |
@@ -40,7 +40,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Underglow strip header | 1x3 pin header 2.54 mm male, THT (plastic on the case-floor face) + 3-pole Dupont / JST-PH pigtail to an addressable 5 V strip (WS2812B / SK6812, typically 60 LED/m, length TBD per case) | 1 | 2 | optional, wired build only | to buy | decision 25; `local/pin_header_1x3`, pin order north to south `5V` `DAT` `GND`, DAT = D3 in parallel with UG1 DIN (board LEDs and strip show the same pattern on the first LEDs if both are fitted) |
 | Underglow cap | none | 0 | 0 | optional | n/a | the footprint has no decoupling pads |
 | **Mechanical / case** | | | | | | |
-| M2 screw | length TBD (case + PCB stack) | 7 | 16 | all | to buy | 7 pinned holes per half |
+| M2 screw | length about 12 mm (case draft: 12.1 wireless, 14.6 wired strip header) | 7 | 16 | all | to buy | 7 pinned holes per half |
 | M2 heat-set insert | M2, short | 7 | 16 | all | to buy | case bosses; or standoffs, undecided |
 | M2 standoff | length TBD | 7 | 16 | all | TBD | only if used instead of printed bosses |
 | Case filament | PETG or ASA (research: PETG/ASA) | n/a | 1 spool | all | to buy | decision 10; not verified |
@@ -79,7 +79,7 @@ Not parts of the keyboard; reused across builds. Status: owned / to buy / check 
 - Controller socketed or soldered (header vs socket).
 - Switch model, keycap set, Pro Micro clone model, OLED yes/no.
 - Is SK12D07VG4 already purchased? Decision 19 lists only a source URL; marked to buy.
-- Qty are provisional until routed PCB and BOM export (phase 4).
+- Qty are provisional until the PCB is ordered (the board is routed and exported; no BOM / CPL, hand-soldered).
 
 ## Build variants
 

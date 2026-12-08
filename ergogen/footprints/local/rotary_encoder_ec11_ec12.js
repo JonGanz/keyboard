@@ -98,6 +98,7 @@ Params:
 module.exports = {
   params: {
     designator: 'RE',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     side: 'F',
     reversible: false,
     include_momentary_switch_pads: true,
@@ -122,6 +123,18 @@ module.exports = {
     C: { type: 'net', value: 'RE_C' },
   },
   body: p => {
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
     const common_top = `
   (footprint "ceoloide:rotary_encoder_ec11_ec12"
     (layer "${p.side}.Cu")
@@ -209,6 +222,7 @@ module.exports = {
     if (p.encoder_3dmodel_filename) {
       final += encoder_3dmodel
     }
+    final += silk_labels
     final += common_bottom
 
     return final

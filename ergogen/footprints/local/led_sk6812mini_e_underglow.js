@@ -84,6 +84,7 @@
 module.exports = {
   params: {
     designator: 'UG',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     side: 'B',
     reversible: false,
     reverse_mount: true,
@@ -105,6 +106,18 @@ module.exports = {
     P4: undefined,
   },
   body: p => {
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
     // Outer copper edges at +/-3.4 mm, inner edges 0.51 mm from the cutout (ceoloide: 0.21 mm, fails the 0.5 mm edge rule).
     const pad_center_x = 2.855;
     const pad_width = 1.09;
@@ -147,32 +160,32 @@ module.exports = {
     (fp_line (start -1.6 -0.7) (end -0.8 -1.4) (layer "Dwgs.User") (stroke (width 0.12) (type solid)))
     `
     const front_reversed = `
-    (fp_line (start -3.8 1.6) (end -2.2 1.6) (layer "F.SilkS") (stroke (width 0.12) (type solid)))
-    (fp_line (start -3.8 0) (end -3.8 1.6) (layer "F.SilkS") (stroke (width 0.12) (type solid)))
+    (fp_line (start -3.8 1.6) (end -2.2 1.6) (layer "F.SilkS") (stroke (width 0.15) (type solid)))
+    (fp_line (start -3.8 0) (end -3.8 1.6) (layer "F.SilkS") (stroke (width 0.15) (type solid)))
     (pad "4" smd rect (at ${-pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P4.str})
     (pad "3" smd rect (at ${-pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P3.str})
     (pad "1" smd rect (at ${pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P1.str})
     (pad "2" smd rect (at ${pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P2.str})
     `
     const front = `
-    (fp_line (start -3.8 -1.6) (end -2.2 -1.6) (layer "F.SilkS") (stroke (width 0.12) (type solid)))
-    (fp_line (start -3.8 0) (end -3.8 -1.6) (layer "F.SilkS") (stroke (width 0.12) (type solid)))
+    (fp_line (start -3.8 -1.6) (end -2.2 -1.6) (layer "F.SilkS") (stroke (width 0.15) (type solid)))
+    (fp_line (start -3.8 0) (end -3.8 -1.6) (layer "F.SilkS") (stroke (width 0.15) (type solid)))
     (pad "4" smd rect (at ${-pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P4.str})
     (pad "3" smd rect (at ${-pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P3.str})
     (pad "1" smd rect (at ${pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P1.str})
     (pad "2" smd rect (at ${pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "F.Cu" "F.Paste" "F.Mask") ${p.P2.str})
     `
     const back_reversed = `
-    (fp_line (start -3.8 -1.6) (end -2.2 -1.6) (layer "B.SilkS") (stroke (width 0.12) (type solid)))
-    (fp_line (start -3.8 0) (end -3.8 -1.6) (layer "B.SilkS") (stroke (width 0.12) (type solid)))
+    (fp_line (start -3.8 -1.6) (end -2.2 -1.6) (layer "B.SilkS") (stroke (width 0.15) (type solid)))
+    (fp_line (start -3.8 0) (end -3.8 -1.6) (layer "B.SilkS") (stroke (width 0.15) (type solid)))
     (pad "2" smd rect (at ${pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P2.str})
     (pad "1" smd rect (at ${pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P1.str})
     (pad "3" smd rect (at ${-pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P3.str})
     (pad "4" smd rect (at ${-pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P4.str})
     `
     const back = `
-    (fp_line (start -3.8 1.6) (end -2.2 1.6) (layer "B.SilkS") (stroke (width 0.12) (type solid)))
-    (fp_line (start -3.8 0) (end -3.8 1.6) (layer "B.SilkS") (stroke (width 0.12) (type solid)))
+    (fp_line (start -3.8 1.6) (end -2.2 1.6) (layer "B.SilkS") (stroke (width 0.15) (type solid)))
+    (fp_line (start -3.8 0) (end -3.8 1.6) (layer "B.SilkS") (stroke (width 0.15) (type solid)))
     (pad "2" smd rect (at ${pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P2.str})
     (pad "1" smd rect (at ${pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P1.str})
     (pad "3" smd rect (at ${-pad_center_x} 0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P3.str})
@@ -375,6 +388,8 @@ module.exports = {
       final += led_3dmodel
     }
 
+    final += `
+    ${silk_labels}`;
     final += standard_closing;
     if (p.include_keepout) {
       final += keepout;

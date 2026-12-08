@@ -19,6 +19,7 @@
 module.exports = {
   params: {
     designator: 'R',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     pitch: 2.54,
     pad_diameter: 1.6,
     drill: 0.9,
@@ -32,6 +33,18 @@ module.exports = {
   },
   body: p => {
     const fmt = n => Number(n.toFixed(4))
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
     const half = p.pitch / 2
     const [body_w, body_h] = p.body_size
     if (!['circle', 'rect'].includes(p.body)) throw new Error('passive_tht_2pin: body must be circle or rect')
@@ -58,9 +71,9 @@ module.exports = {
     // Circle around the pad that carries the body; rectangle drawn only where it does not cross the pad copper.
     const silk = face => {
       const line = (x1, y1, x2, y2) =>
-        `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.12) (type solid)))`
+        `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.15) (type solid)))`
       if (p.body === 'circle') {
-        return `(fp_circle (center ${fmt(circle_x)} 0) (end ${fmt(circle_x + body_w / 2)} 0) (layer "${face}.SilkS") (stroke (width 0.12) (type solid)) (fill none))`
+        return `(fp_circle (center ${fmt(circle_x)} 0) (end ${fmt(circle_x + body_w / 2)} 0) (layer "${face}.SilkS") (stroke (width 0.15) (type solid)) (fill none))`
       }
       const x = body_w / 2
       const y = body_h / 2
@@ -76,9 +89,10 @@ module.exports = {
   (footprint "local:passive_tht_2pin"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at 0 ${fmt(box.y + 0.8)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.12))))
+    (property "Reference" "${p.ref}" (at 0 ${fmt(box.y + 0.8)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${silk('F')}
     ${silk('B')}
+    ${silk_labels}
     ${p.include_courtyards ? courtyard('F') + '\n    ' + courtyard('B') : ''}
     (pad "1" thru_hole rect (at ${fmt(-half)} 0 ${p.r}) (size ${p.pad_diameter} ${p.pad_diameter}) (drill ${p.drill}) (layers "*.Cu" "*.Mask") ${p.from.str})
     (pad "2" thru_hole circle (at ${fmt(half)} 0 ${p.r}) (size ${p.pad_diameter} ${p.pad_diameter}) (drill ${p.drill}) (layers "*.Cu" "*.Mask") ${p.to.str})

@@ -56,7 +56,7 @@ module.exports = {
   (footprint "local:diode_tht_do35_reversible"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at 0 1.9 ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.12))))
+    (property "Reference" "${p.ref}" (at 0 1.9 ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${silk('F')}
     ${silk('B')}
     ${p.include_courtyards ? courtyard('F') + '\n    ' + courtyard('B') : ''}

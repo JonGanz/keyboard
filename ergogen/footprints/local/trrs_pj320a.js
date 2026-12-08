@@ -1,4 +1,6 @@
-// Local copy of ceoloide/trrs_pj320a.js (MIT, (c) 2023 Marco Massarelli). Only change: new parameter pad_extra (default 0) enlarging the plated oval pads (drills unchanged).
+// Local copy of ceoloide/trrs_pj320a.js (MIT, (c) 2023 Marco Massarelli). Changes: new parameter pad_extra (default 0) enlarging the plated oval pads
+// (drills unchanged); new parameters short_slot_length (default 1.5) and short_pad_length (default 2.2 + pad_extra) for the 0.9 mm wide plated slots
+// of pins 2, 3 (and 4, 5 of the non-symmetric footprint): JLCPCB wants a plated slot length >= 2x width, recommended 2.5x.
 // Defaults reproduce the original output exactly. Original header follows.
 //
 // Copyright (c) 2023 Marco Massarelli
@@ -72,12 +74,27 @@ module.exports = {
     reversible: false,
     symmetric: false,
     pad_extra: 0, // local addition
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
+    short_slot_length: 1.5, // local addition
+    short_pad_length: 0, // local addition, 0 = 2.2 + pad_extra
     TP: { type: 'net', value: 'TP' },
     R1: { type: 'net', value: 'R1' },
     R2: { type: 'net', value: 'R2' },
     SL: { type: 'net', value: 'SL' },
   },
   body: p => {
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
 
     let footprint_name = "trrs_pj320a"
     if (p.reversible) {
@@ -116,19 +133,20 @@ module.exports = {
     (pad "" np_thru_hole circle (at ${def_pos} 1.6 ${p.r}) (size 1.5 1.5) (drill 1.5) (layers "*.Cu" "*.Mask"))
       `
     }
+    const short_pad = p.short_pad_length === 0 ? 2.2 + p.pad_extra : p.short_pad_length
     function pins(def_neg, def_pos) {
       if (p.symmetric && p.reversible) {
         return `
-    (pad "2" thru_hole oval (at ${def_pos} 3.2 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.SL.str})
-    (pad "3" thru_hole oval (at ${def_pos} 6.2 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.R2.str})
+    (pad "2" thru_hole oval (at ${def_pos} 3.2 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.SL.str})
+    (pad "3" thru_hole oval (at ${def_pos} 6.2 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.R2.str})
     (pad "4" thru_hole oval (at ${def_pos} 10.75 ${p.r}) (size ${1.6 + p.pad_extra} ${3.3 + p.pad_extra}) (drill oval 0.9 2.6) (layers "*.Cu" "*.Mask") ${p.TP.str})
         `
       } else {
         return `
-    (pad "2" thru_hole oval (at ${def_pos} 3.2 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.SL.str})
-    (pad "3" thru_hole oval (at ${def_pos} 6.2 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.R2.str})
-    (pad "4" thru_hole oval (at ${def_pos} 10.2 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.TP.str})
-    (pad "5" thru_hole oval (at ${def_neg} 11.3 ${p.r}) (size ${1.6 + p.pad_extra} ${2.2 + p.pad_extra}) (drill oval 0.9 1.5) (layers "*.Cu" "*.Mask") ${p.R1.str})
+    (pad "2" thru_hole oval (at ${def_pos} 3.2 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.SL.str})
+    (pad "3" thru_hole oval (at ${def_pos} 6.2 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.R2.str})
+    (pad "4" thru_hole oval (at ${def_pos} 10.2 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.TP.str})
+    (pad "5" thru_hole oval (at ${def_neg} 11.3 ${p.r}) (size ${1.6 + p.pad_extra} ${short_pad}) (drill oval 0.9 ${p.short_slot_length}) (layers "*.Cu" "*.Mask") ${p.R1.str})
         `
       }
     }
@@ -139,6 +157,7 @@ module.exports = {
     ${stabilizers(0)}
     ${pins(2.3, -2.3)}
     ${pins(-2.3, 2.3)}
+    ${silk_labels}
   )
       `
     } else if (p.reversible) {
@@ -149,6 +168,7 @@ module.exports = {
     ${stabilizers(1.15)}
     ${pins(-1.15, 3.45)}
     ${pins(1.15, -3.45)}
+    ${silk_labels}
   )
       `
     } else {
@@ -157,6 +177,7 @@ module.exports = {
     ${corner_marks(0)}
     ${stabilizers(0)}
     ${p.side == 'F' ? pins(-2.3, 2.3) : pins(2.3, -2.3) }
+    ${silk_labels}
   )
     `
     }

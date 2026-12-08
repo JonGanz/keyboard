@@ -35,6 +35,7 @@ const SILK_PAD_GAP = 0.2
 module.exports = {
   params: {
     designator: 'PWR',
+    labels: [], // local addition: [[text, dx, dy, angle], ...] silkscreen labels, see body
     pin_drill: 0.9,
     pin_pad: 1.6,
     leg_slot: [0.8, 1.6],
@@ -47,6 +48,18 @@ module.exports = {
   },
   body: p => {
     const fmt = n => Number(n.toFixed(4))
+
+    // Silkscreen labels on both faces, upright in board orientation (local addition, labels: [] = none).
+    // Each entry: [text, dx, dy, angle]; (dx, dy) = offset from the footprint origin as seen on the board, angle 0 or 90
+    // (absolute), "{ref}" = reference designator. The B copy is mirrored, so it reads correctly from the back.
+    const silk_labels = p.labels.map(([text, bx, by, angle = 0]) => {
+      const a = (p.r * Math.PI) / 180
+      const x = Number((bx * Math.cos(a) - by * Math.sin(a)).toFixed(4))
+      const y = Number((bx * Math.sin(a) + by * Math.cos(a)).toFixed(4))
+      return ['F', 'B']
+        .map(face => `(fp_text user "${text.replace('{ref}', p.ref)}" (at ${x} ${y} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`)
+        .join('\n    ')
+    }).join('\n    ')
     const [body_w, body_h] = BODY
     const [slot_w, slot_h] = p.leg_slot
     const [leg_pad_w, leg_pad_h] = p.leg_pad
@@ -66,7 +79,7 @@ module.exports = {
       `(fp_rect (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (stroke (width ${width}) (type solid)) (fill none) (layer "${layer}"))`
 
     const label = (text, [x, y], face) =>
-      `(fp_text user "${text}" (at ${fmt(x)} ${fmt(y)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))${face === 'B' ? ' (justify mirror)' : ''}))`
+      `(fp_text user "${text}" (at ${fmt(x)} ${fmt(y)} ${p.r}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`
 
     const pads = [
       pin('1', PIN_X[0], p.to),
@@ -83,11 +96,11 @@ module.exports = {
     const silk = ['F', 'B'].flatMap(face => {
       const layer = `${face}.SilkS`
       return [
-        line([-hx, -hy], [hx, -hy], layer, 0.12),
-        line([-hx, hy], [hx, hy], layer, 0.12),
+        line([-hx, -hy], [hx, -hy], layer, 0.15),
+        line([-hx, hy], [hx, hy], layer, 0.15),
         ...[-hx, hx].flatMap(x => [
-          line([x, -hy], [x, -side_end], layer, 0.12),
-          line([x, side_end], [x, hy], layer, 0.12),
+          line([x, -hy], [x, -side_end], layer, 0.15),
+          line([x, side_end], [x, hy], layer, 0.15),
         ]),
       ]
     })
@@ -116,10 +129,11 @@ module.exports = {
   (footprint "local:power_switch_sk12d07"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at ${PIN_X[2]} ${fmt(hy + 1)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.12))))
+    (property "Reference" "${p.ref}" (at ${PIN_X[2]} ${fmt(hy + 1)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${pads.join('\n    ')}
     ${silk.join('\n    ')}
     ${labels.join('\n    ')}
+    ${silk_labels}
     ${lever.join('\n    ')}
     ${courtyards.join('\n    ')}
   )

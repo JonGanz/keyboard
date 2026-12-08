@@ -43,9 +43,9 @@ module.exports = {
     const court_w = Math.max(half_w, p.pad_diameter / 2)
 
     const line = (face, x1, y1, x2, y2) =>
-      `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.12) (type solid)))`
+      `(fp_line (start ${fmt(x1)} ${fmt(y1)}) (end ${fmt(x2)} ${fmt(y2)}) (layer "${face}.SilkS") (stroke (width 0.15) (type solid)))`
     const text = (face, str, x, y, angle) =>
-      `(fp_text user "${str}" (at ${fmt(x)} ${fmt(y)} ${angle}) (layer "${face}.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))${face === 'B' ? ' (justify mirror)' : ''}))`
+      `(fp_text user "${str}" (at ${fmt(x)} ${fmt(y)} ${angle}) (layer "${face}.SilkS") (effects (font (size 1 1) (thickness 0.15))${face === 'B' ? ' (justify mirror)' : ''}))`
 
     // Housing outline on both faces, with a gap round every pad.
     const outline = face => [
@@ -57,8 +57,8 @@ module.exports = {
 
     const labels = face => {
       // Column text reads bottom to top from the front; mirrored on the back it reads the same way seen from there.
-      const rows = [p.label, p.label2].filter(s => s).map((s, i) => text(face, s, 2.15 + 1.0 * i, 0, 90))
-      const texts = pin_labels.map((s, i) => text(face, s, -(half_w + 0.4 + (s.length * 0.8) / 2), y_at(i), 0))
+      const rows = [p.label, p.label2].filter(s => s).map((s, i) => text(face, s, 2.15 + 1.4 * i, 0, 90))
+      const texts = pin_labels.map((s, i) => text(face, s, -(half_w + 0.4 + (s.length * 1.0) / 2), y_at(i), 0))
       return [...rows, ...texts].join('\n    ')
     }
 
@@ -74,7 +74,7 @@ module.exports = {
   (footprint "local:pin_header_1x${count}"
     (layer "F.Cu")
     ${p.at}
-    (property "Reference" "${p.ref}" (at 0 ${fmt(-half_h - margin - 0.8)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 0.8 0.8) (thickness 0.12))))
+    (property "Reference" "${p.ref}" (at 0 ${fmt(-half_h - margin - 0.8)} ${p.r}) (layer "F.SilkS") ${p.ref_hide} (effects (font (size 1 1) (thickness 0.15))))
     ${outline('F')}
     ${outline('B')}
     ${labels('F')}
