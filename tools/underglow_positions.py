@@ -1,15 +1,15 @@
 """Underglow proposal: where SK6812MINI-E LEDs (reversible footprint, one face) fit, and a spread-out pick.
 
 Usage: .venv/bin/python tools/underglow_positions.py build/main/points/points.yaml build/main/pcbs/main.kicad_pcb \
-           docs/img/underglow.svg [--count 5]
+           docs/img/underglow.svg [--count 6]
 Needs shapely + pyyaml (.venv). Works in the Ergogen frame (y up, left half, top view). Candidate centres
 (0.5 mm grid, 0 and 90 degrees) must keep the LED copper envelope (pads, vias, traces, 3.6 x 3.1 mm cutout: 10.8 x 3.8 mm) clear of every pad and
 hole already on the board (both faces, 0.5 mm), the switch labels (silkscreen), the key and part keep-outs of tools/render_placement.py (switch housing,
-socket bodies, diode, MX/Choc pads, part bodies) and the board edge (1.0 mm). By default the LiPo (decision 3) is excluded
-too: it would cover the LED on the case floor. The pick is greedy farthest-point: it maximises the smallest spacing between
-LEDs, starting at the westmost pose. Prints the Ergogen points for
-ergogen/config.yaml (zones ctrl_ug_N: the order is the daisy chain) and writes the SVG.
---count N sets the LED count (default 5); --allow-battery also places LEDs over the LiPo.
+socket bodies, diode, MX/Choc pads, part bodies) and the board edge (1.0 mm). The LiPo is ignored (wired build only, decision 25).
+The pick is greedy farthest-point (maximises the smallest spacing, poses must not overlap), first pose nearest the
+controller (`ctrl_mcu`); the daisy chain is nearest-neighbour from there. Prints the Ergogen points for
+ergogen/config.yaml (zones ctrl_ug_N) and writes the SVG.
+--count N sets the LED count (default 6); --avoid-battery keeps LEDs off the LiPo (wireless build).
 """
 import math
 import sys
@@ -62,10 +62,7 @@ def main(points_path, pcb_path, svg_path, count, avoid_battery):
     battery = rp.rect(parts["ctrl_battery"], *rp.PARTS["ctrl_battery"][:2]) if avoid_battery else None
     found = candidates(free, battery)
     print(f"{len(found)} candidate poses")
-    picked = [min(found, key=lambda c: (c[0], c[1]))]  # start at the westmost pose, then spread
-    while found and len(picked) < count:
-        picked.append(max(found, key=lambda c: min(math.hypot(c[0] - p[0], c[1] - p[1]) for p in picked)))
-    picked = order_chain(picked)
+    picked = pick_spread(found, parts["ctrl_mcu"], count)
     print("Paste into ergogen/config.yaml points.zones (chain order = numbering; the last LED's data out is unused):")
     for n, (x, y, a) in enumerate(picked, 1):
         data_in = "UNDERGLOW" if n == 1 else f"UG_{n - 1}"
@@ -93,13 +90,20 @@ def label_boxes(pcb_path):
     return boxes
 
 
-def order_chain(poses):
-    """Nearest-neighbour chain starting at the pose farthest west, so the data line stays short."""
-    left = sorted(poses)
-    chain = [left.pop(0)]
-    while left:
-        nxt = min(left, key=lambda c: math.hypot(c[0] - chain[-1][0], c[1] - chain[-1][1]))
-        left.remove(nxt)
+def pick_spread(found, start, count):
+    """Greedy farthest-point pick, first pose nearest `start` (the controller), chain = nearest neighbour from there."""
+    def dist(a, b):
+        return math.hypot(a[0] - b[0], a[1] - b[1])
+
+    picked = [min(found, key=lambda c: dist(c, (start["x"], start["y"])))]
+    while len(picked) < count:
+        taken = unary_union([envelope(*c) for c in picked])
+        open_poses = [c for c in found if not envelope(*c).intersects(taken)]
+        picked.append(max(open_poses, key=lambda c: min(dist(c, p) for p in picked)))
+    chain = [picked.pop(0)]
+    while picked:
+        nxt = min(picked, key=lambda c: dist(c, chain[-1]))
+        picked.remove(nxt)
         chain.append(nxt)
     return chain
 
@@ -142,13 +146,12 @@ def write_svg(outline, free, battery, parts, keys, picked, path):
     for (x1, y1, _), (x2, y2, _) in zip(picked, picked[1:]):
         body.append(f'<line x1="{x1:.2f}" y1="{-y1:.2f}" x2="{x2:.2f}" y2="{-y2:.2f}" stroke="#e67700" stroke-width="0.3" '
                     'stroke-dasharray="1,0.8"/>')
-    body.append(f'<text x="{minx:.1f}" y="{-(maxy + 1.5):.1f}" font-size="3.4" font-weight="bold">Underglow proposal: '
-                f'{len(picked)} x SK6812MINI-E (left half, top view)</text>')
+    body.append(f'<text x="{minx:.1f}" y="{-(maxy + 1.5):.1f}" font-size="3.4" font-weight="bold">Underglow, wired build only: '
+                f'{len(picked)} x SK6812MINI-E, 5 V (left half, top view)</text>')
     legend_y = -(miny - 3)
     for i, (color, text) in enumerate([("#d3f9d8", "Free for an LED envelope (pads, vias, traces 10.8 x 3.8 mm)"),
                                        ("#fcc419", "Proposed LED envelope; inner box = LED body 3.2 x 2.8"),
-                                       ("#7048e8", "LiPo 303759 on the case floor (light blocked)"),
-                                       ("#fff", f"Numbers and dashed line: data chain 1 to {len(picked)} (D3); key-side face, lens down, 3.6 x 3.1 cutout")]):
+                                                                              ("#fff", f"Numbers and dashed line: data chain 1 to {len(picked)} (D3); key-side face, lens down, 3.6 x 3.1 cutout")]):
         y = legend_y + i * 4
         body.append(f'<rect x="{minx:.1f}" y="{y - 2.2:.1f}" width="5" height="3" fill="{color}" fill-opacity="0.6" stroke="#495057" stroke-width="0.2"/>')
         body.append(f'<text x="{minx + 7:.1f}" y="{y:.1f}" font-size="2.6">{text}</text>')
@@ -163,9 +166,9 @@ def write_svg(outline, free, battery, parts, keys, picked, path):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    count = int(args[args.index("--count") + 1]) if "--count" in args else 5
+    count = int(args[args.index("--count") + 1]) if "--count" in args else 6
     flags = {"--count"}
     positional = [a for i, a in enumerate(args) if not a.startswith("--") and (i == 0 or args[i - 1] not in flags)]
     if len(positional) != 3:
         raise SystemExit(__doc__)
-    main(*positional, count, "--allow-battery" not in args)
+    main(*positional, count, "--avoid-battery" in args)
