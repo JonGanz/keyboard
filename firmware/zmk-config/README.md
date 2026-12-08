@@ -30,10 +30,9 @@ Matrix: 5 rows (ROW1 number row ... ROW4 bottom, ROW5 thumbs) x 7 columns (COL1.
 
 ## TODOs
 
-- TODO(thumb-order): thumb keys are `&none` placeholders (`TH_*` macros in the keymap) until the user confirms the
-  QMK L50-L53 / L40 mapping (decision 12). Inferred values are in the keymap comment. Until then no LOWER / RAISE / Ctrl / Alt / Space / Enter / GAME thumb keys.
-- TODO(numpad-layer): left c1_home numpad toggle not ported (`NUMPAD_TOGGLE` = `&none`); user re-describes the layer.
-- TODO(system-layer): BT profile select, `&bootloader`, `&sys_reset` have no keymap position yet.
+- Done (decision 33): thumb keys confirmed and set; numpad layer (index 4, toggle from left c1_home and right T3, keypad 1-9 centred on K, 0 on right T2); system layer (index 5).
+- System layer = LOWER + RAISE held together (`zmk,conditional-layers`): `&bt BT_CLR`, `&bt BT_SEL 0-4`, `&out OUT_TOG` on the left number row, `&bootloader` / `&sys_reset` on Tab, Q (left) and `\`, P (right). Both act on the half whose key is pressed (locality = event-source), so flash or reset each half from its own key. The PCB reset button and double-tap reset also work. Unverified: written from memory of ZMK v0.3, not built.
+- TODO(mouse): no pointing support yet; options proposed to the user (decision pending).
 - TODO(encoder-function): `&inc_dec_kp C_VOL_UP C_VOL_DN` is an assumption; right-half encoder events on the peripheral
   need checking in ZMK v0.3 (split sensor forwarding).
 - Pin `zmk-rgbled-widget` to a commit; check its README for the current setup (`rgbled_adapter` shield vs `CONFIG_RGBLED_WIDGET`).
