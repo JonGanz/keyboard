@@ -36,7 +36,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Encoder knob | fits EC11 shaft (6 mm D or knurled), height <= 30 mm | 1 | 2 | optional (wired) | to buy | decision 17 study |
 | OLED | I2C on D0/D1, left half, Pro Micro only | 1 | 1 | optional (wired) | TBD | pin map shared pins; no footprint decided |
 | **Optional** | | | | | | |
-| Underglow LED | SK6812MINI-E (reverse mount, 3.6 x 3.1 mm PCB cutout each), SMD, key-side face, lens down | 6 | 12 + 2 spares | optional, wired build only | to buy | decision 25; positions pending approval: `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
+| Underglow LED | SK6812MINI-E (reverse mount, 3.6 x 3.1 mm PCB cutout each), SMD, key-side face, lens down | 6 | 12 + 2 spares | optional, wired Pro Micro build only (5 V; not nice!nano, 3.3 V, decision 30) | to buy | decision 25; positions approved (decision 29): `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
 | Underglow strip header | 1x3 pin header 2.54 mm male, THT (plastic on the case-floor face) + 3-pole Dupont / JST-PH pigtail to an addressable 5 V strip (WS2812B / SK6812, typically 60 LED/m, length TBD per case) | 1 | 2 | optional, wired build only | to buy | decision 25; `local/pin_header_1x3`, pin order north to south `5V` `DAT` `GND`, DAT = D3 in parallel with UG1 DIN (board LEDs and strip show the same pattern on the first LEDs if both are fitted) |
 | Underglow cap | none | 0 | 0 | optional | n/a | the footprint has no decoupling pads |
 | **Mechanical / case** | | | | | | |

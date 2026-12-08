@@ -41,6 +41,7 @@ npx ergogen ergogen/test-footprint -o build/test-footprint --clean
 .venv/bin/python tools/pcb_clearance_check.py build/test-footprint/pcbs/test.kicad_pcb
 kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-footprint/pcbs/test.kicad_pcb
 .venv/bin/python tools/footprint_print_stl.py build/test-footprint/pcbs/test.kicad_pcb build/print/footprint-fit-test.stl --svg docs/img/footprint-fit-test.svg
+.venv/bin/python tools/footprint_print_stl.py build/main/pcbs/main.kicad_pcb build/print/encoder-fit-test.stl --refs S31,RE1,D31,JUG1,MH1 --svg docs/img/encoder-fit-test.svg   # encoder-region print (then SVG to PNG)
 .venv/bin/python tools/render_pin_map.py layout/pin_map.yaml build/main/points/points.yaml docs/img/pin-map.svg --markdown docs/pin-map.md
 ```
 
@@ -54,5 +55,6 @@ kicad-cli pcb drc --severity-all -o build/test-footprint/drc.rpt build/test-foot
 - PCB stage B (2026-12-07): all parts placed with real footprints and pin-map nets in `pcbs.main` (MCU1, TRRS1, PTC, serial resistor, reset, JST + battery jumper, power switch, RGB LED + 3 resistors, EC11, 6 underglow LEDs (wired build only, 5 V), 3-pin external strip header JUG1 (VCC / D3 / GND, wired only)); table, moves, checks and the per-half polarity/assembly table are in `docs/plan.md` phase 3. DRC: only the accepted categories (62 + 62, library warnings, unrouted); `tools/check_nets.py` 0 failures; outline 144.9 x 118.7 mm (EC11 pins +2.05 mm east). Images `docs/img/pcb-front|back.png`, `underglow.png` (proposal), `placement.png`.
 - Paused here. Next: (1) SK6812MINI-E verified reverse-mount: cutout restored, LED on key-side face; open: 3.3 V is below its 3.7 V minimum; 3 mm RGB LED pitch (1.7 mm assumed) needs the real part. (2) User approves underglow positions (6 per half, wired only; decision 25), LED common cathode, part moves (reset +1.55, serial R +1.64, PTC +0.70, JST +2.4 mm north; encoder turned 90°; outline +2.05 mm), controller jumpers bridged before fitting the module. (3) Phase 4 (routing). Power switch SK12D07VG4 footprint on the test board, passes clearance check + DRC.
 - Phase 4 draft (2026-12-07, decision 26): `tools/route.sh` autorouted the whole board with Freerouting v2.6.0: 0 unconnected, DRC only the accepted categories (62 + 62, library warnings); images `docs/img/routed-front|back.png`. Not reviewed by the user yet; details in `docs/plan.md` phase 4.
+- Decisions 28-31 (2026-12-08): routing approved if checks pass; underglow positions approved; underglow for wired Pro Micro only (5 V; nice!nano 3.3 V is below spec); part moves pending the print of `build/print/encoder-fit-test.stl` (committed, as is `footprint-fit-test.stl`).
 - Current QMK keymap extracted: `docs/keymap/`.
 - Open with user: confirm thumb mapping (`docs/keymap/img/keynames.png`); describe the lost numpad layer (left `c1_home` toggle); tenting mechanism (phase 5).

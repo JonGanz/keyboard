@@ -56,6 +56,10 @@ Format: question → answer (date). Open items have no answer.
 25. Underglow → optional for the wired build only (bulkier case, built-in tent), 5 V from Pro Micro VCC; 6 × SK6812MINI-E per half (reverse-mount, lens through cutout), spread around the board like Corne/Kyria/Aurora (research); on-board LEDs fit only along the south edge and thumbs (`docs/img/underglow.png`), so add a 3-pin THT strip header (5V, data, GND in a north–south column, so the flip keeps the order) on D3, east of the thumbs (controller area full) for an addressable strip inside the wired case; fit board LEDs or strip (2026-12-07).
 26. Phase 4 routing → Freerouting autorouted draft first, user reviews; manual fixes in KiCad as needed (2026-12-07).
 27. Status LED resistors (RLR1/RLG1/RLB1) → moved 1.0 mm east (2026-12-08): RLR1 pad 1 now 1.9 mm from MH3 hole edge (was 1.15), room for an M2 head/washer. LED1 stays: +1.0 mm put its pad 4 on the MCU1 silk (4 silk_over_copper warnings).
+28. Routing draft → approved if all checks pass (user does not review electrically; 2026-12-08). Checks: `check_nets.py`, `pcb_clearance_check.py`, KiCad DRC accepted categories only, 0 unconnected.
+29. Underglow positions (6 per half, `docs/img/underglow.png`) → approved, no alternatives (2026-12-08).
+30. Underglow supply → wired Pro Micro (5 V VCC) only; nice!nano VCC is 3.3 V, below the SK6812MINI-E 3.7 V minimum, so no underglow there. Document in README / build guide (2026-12-08).
+31. Stage B part moves (decision 23 list) and outline +2.05 mm → approval pending the user's print of `build/print/encoder-fit-test.stl` (2026-12-08).
 
 ## Notes
 
