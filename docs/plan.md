@@ -30,7 +30,7 @@ Phases; each ends with something to check before moving on.
      | LED resistors ×3 | axial THT, standing | top | |
      | Battery connector | JST-PH S2B-PH-K THT | back | under controller; LiPo under the keys (C4–C7) |
      | Battery jumper | solder jumper | back | bridge for nice!nano only (decision 3b) |
-     | Underglow | SK6812MINI-E | back | SMD only (no THT equivalent at this size); J-leads, easy |
+     | Underglow | SK6812MINI-E | top (key-side face) | SMD only; reverse mount, lens down through a 3.6 x 3.1 mm PCB cutout (leads sit halfway up the body, datasheet rev 04 p.4); J-leads, easy |
 
    - Encoder (decision 18): optional EC11 at `ctrl_encoder`, 9 mm east of T5; T5 diode at key-local (−2.0, +8.75) instead of (0, +8.7). Mounting holes pinned as `ctrl_hole_*` points; `tools/render_placement.py` checks them (all clear, min +0.00 mm beyond the 2 mm keep-out).
    - Pins: approved map in `layout/pin_map.yaml` (decision 20); image `docs/img/pin-map.png`, table `docs/pin-map.md` (`tools/render_pin_map.py`).
@@ -48,7 +48,7 @@ Phases; each ends with something to check before moving on.
      | PWR1 | `local/power_switch_sk12d07` | common `BAT_SW`, ON throw `RAW` |
      | LED1 + RLR1/RLG1/RLB1 | `local/led_rgb_3mm_tht` (common cathode), `local/passive_tht_2pin` | GPIO `LED_x` - resistor - `LED_x_K` - LED; common on GND; lead pitch 1.7 mm (parameter, check the part) |
      | RE1 | `ceoloide/rotary_encoder_ec11_ec12`, reversible | A `LED_R`, C `LED_G`, common B `GND`, push S1 `COL7`, S2 `t5_thumb_A` |
-     | UG1-5 | `local/led_sk6812mini_e_underglow` (ceoloide copy without the Edge.Cuts window), reversible, back face | VCC, GND, chain `UNDERGLOW` > `UG_1` ... `UG_5`; count/positions: proposal `docs/img/underglow.png` (`tools/underglow_positions.py`), 5 LEDs |
+     | UG1-5 | `local/led_sk6812mini_e_underglow` (ceoloide copy: cutout kept, F.CrtYd fix, pads 0.3 mm further out to clear the cutout by 0.5 mm), reversible, `reverse_mount: true`, key-side face, lens through the cutout | VCC, GND, chain `UNDERGLOW` > `UG_1` ... `UG_5`; count/positions: proposal `docs/img/underglow.png` (`tools/underglow_positions.py`), 5 LEDs |
 
    - Moves from the approved placement (real pads are bigger than the part rectangles): reset +1.55 mm, serial resistor +1.64 mm, PTC +0.70 mm (all north, east strip: reset pads sit 6.5 mm apart and met the power switch leg); JST +2.4 mm north (mating plug zone met the C7-home diode); LED resistors +0.3 mm east, spaced 3.0 mm, standing along Y. `ctrl_encoder` rotation 30 → 120 in T5's frame (EC11 square to the board, pins east; 30 left the pads on T5's holes). Outline 142.81 → 144.86 mm wide (+2.05 mm east: EC11 pins), height unchanged; `render_placement.PARTS` sizes now cover real pad extents (PTC 5.7 wide, LED resistors 7.6 × 3.4, encoder 13 × 16.1). No keys or holes moved.
    - Checks (2026-12-07): `tools/pcb_clearance_check.py` 781 pads, min hole/hole 0.391, hole/copper 0.273, copper/copper 0.153 (deliberate 0.15 mm gap of the ceoloide JST jumper pads, pad-local clearance); `kicad-cli pcb drc`: 62 copper_edge_clearance + 62 hole_to_hole (accepted), 87 lib_footprint_issues (`local`/`ceoloide` library not configured), 326 unconnected (unrouted), nothing else; `tools/check_nets.py` 0 failures (matrix counts, controller pins both halves, parts, RAW/BAT path, polarity). Test board output byte-identical.
@@ -63,7 +63,7 @@ Phases; each ends with something to check before moving on.
      | Power switch SK12D07VG4 | pin 1 (ON throw) in the RAW hole, ON at the north end | part turned so the lever still faces the edge: physical pin 3 lands in the RAW hole, lever toward the north end is ON again | none; silk "ON" valid on both faces |
      | RGB LED 3 mm | insert from F, flat edge west (silk), common cathode square pad | insert from B, turned 180° (flat edge east as seen from B) | turn 180° on the right half (decision 15); silk on both faces |
      | EC11 encoder | A = LED_R, C = LED_G | A and C swap sides (common B stays centre); push switch symmetric | firmware: swap the two encoder pins on the right half; no hardware change |
-     | SK6812MINI-E | mount on B | mount on F | footprint reversible (vias join both pad sets); pin-1 marker on both faces; LED shines away from the board on both halves |
+     | SK6812MINI-E | top face (F), lens down through the cutout | top face of the flipped board (B), lens down through the cutout | footprint reversible (vias join both pad sets); pin-1 marker on both faces; body 0.92 mm above the PCB, plate (Choc ~2.2 mm) needs no pocket |
 4. **Route.** KiCad 8 manual routing, DRC, gerbers. Order bare PCBs (JLCPCB).
 5. **Case (Choc).** OpenSCAD + BOSL2 from Ergogen DXF: integrated plate top, bottom with foam space and battery pocket, deployable tenting. Flag `controller = nice_nano | pro_micro` (USB-C vs micro-USB opening, TRRS opening, battery pocket only for nice!nano). Test-print a plate section first.
 6. **Firmware.** New zmk-config repo, shield for the reversible board (left/right overlays), physical layout from CSV, keymap ported from `docs/keymap/keymap.yaml` (QMK `handwired/dowhiletrue`), status-LED module.

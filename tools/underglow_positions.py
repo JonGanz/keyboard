@@ -3,8 +3,8 @@
 Usage: .venv/bin/python tools/underglow_positions.py build/main/points/points.yaml build/main/pcbs/main.kicad_pcb \
            docs/img/underglow.svg [--count 5]
 Needs shapely + pyyaml (.venv). Works in the Ergogen frame (y up, left half, top view). Candidate centres
-(0.5 mm grid, 0 and 90 degrees) must keep the LED copper envelope (pads, vias, traces: 10.8 x 3.8 mm) clear of every pad and
-hole already on the board (both faces, 0.5 mm), the key and part keep-outs of tools/render_placement.py (switch housing,
+(0.5 mm grid, 0 and 90 degrees) must keep the LED copper envelope (pads, vias, traces, 3.6 x 3.1 mm cutout: 10.8 x 3.8 mm) clear of every pad and
+hole already on the board (both faces, 0.5 mm), the switch labels (silkscreen), the key and part keep-outs of tools/render_placement.py (switch housing,
 socket bodies, diode, MX/Choc pads, part bodies) and the board edge (1.0 mm). By default the LiPo (decision 3) is excluded
 too: it would cover the LED on the case floor. The pick is greedy farthest-point: it maximises the smallest spacing between
 LEDs, starting at the westmost pose. Prints the Ergogen points for
@@ -15,11 +15,11 @@ import math
 import sys
 
 from shapely import affinity
-from shapely.geometry import box
+from shapely.geometry import Point, box
 from shapely.ops import unary_union
 
 import render_placement as rp
-from pcb_clearance_check import read_pads
+from pcb_clearance_check import find, first, parse, place, read_pads
 
 ENVELOPE = (10.8, 3.8)  # LED copper envelope in the footprint frame: pads +-3.4, vias to +-4.95, traces to y +-1.9
 PAD_CLEAR = 0.5
@@ -57,6 +57,7 @@ def main(points_path, pcb_path, svg_path, count, avoid_battery):
             continue
         for geom in list(pad["copper"].values()) + ([pad["hole"]] if pad["hole"] else []):
             obstacles.append(affinity.scale(geom, 1, -1, origin=(0, 0)).buffer(PAD_CLEAR))  # KiCad y down -> Ergogen
+    obstacles += label_boxes(pcb_path)
     free = outline.buffer(-EDGE_CLEAR).difference(unary_union(obstacles))
     battery = rp.rect(parts["ctrl_battery"], *rp.PARTS["ctrl_battery"][:2]) if avoid_battery else None
     found = candidates(free, battery)
@@ -72,6 +73,24 @@ def main(points_path, pcb_path, svg_path, count, avoid_battery):
               f"      key: {{ug_in: {data_in}, ug_out: UG_{n}}}")
     write_svg(outline, free, battery, parts, keys, picked, svg_path)
     return picked
+
+
+def label_boxes(pcb_path):
+    """Boxes (Ergogen frame, 0.5 mm margin) round the silkscreen texts of the switch footprints (CHOC / MX labels)."""
+    boxes = []
+    for fp in find(parse(open(pcb_path).read())[0], "footprint"):
+        if "switch" not in fp[1]:
+            continue
+        at = first(fp, "at")
+        fx, fy, fa = float(at[1]), float(at[2]), float(at[3]) if len(at) > 3 else 0.0
+        for text in find(fp, "fp_text"):
+            if text[1] != "user" or not text[2]:
+                continue
+            tx, ty = float(first(text, "at")[1]), float(first(text, "at")[2])
+            cx, cy = place(Point(tx, ty), fx, fy, fa).coords[0]
+            half = 0.45 * len(text[2]) + 0.5
+            boxes.append(affinity.rotate(box(cx - half, -cy - 0.9, cx + half, -cy + 0.9), -fa, origin=(cx, -cy)))
+    return boxes
 
 
 def order_chain(poses):
@@ -129,7 +148,7 @@ def write_svg(outline, free, battery, parts, keys, picked, path):
     for i, (color, text) in enumerate([("#d3f9d8", "Free for an LED envelope (pads, vias, traces 10.8 x 3.8 mm)"),
                                        ("#fcc419", "Proposed LED envelope; inner box = LED body 3.2 x 2.8"),
                                        ("#7048e8", "LiPo 303759 on the case floor (light blocked)"),
-                                       ("#fff", f"Numbers and dashed line: data chain 1 to {len(picked)} (D3); LEDs on the case-floor face")]):
+                                       ("#fff", f"Numbers and dashed line: data chain 1 to {len(picked)} (D3); key-side face, lens down, 3.6 x 3.1 cutout")]):
         y = legend_y + i * 4
         body.append(f'<rect x="{minx:.1f}" y="{y - 2.2:.1f}" width="5" height="3" fill="{color}" fill-opacity="0.6" stroke="#495057" stroke-width="0.2"/>')
         body.append(f'<text x="{minx + 7:.1f}" y="{y:.1f}" font-size="2.6">{text}</text>')
