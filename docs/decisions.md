@@ -60,6 +60,7 @@ Format: question → answer (date). Open items have no answer.
 29. Underglow positions (6 per half, `docs/img/underglow.png`) → approved, no alternatives (2026-12-08).
 30. Underglow supply → wired Pro Micro (5 V VCC) only; nice!nano VCC is 3.3 V, below the SK6812MINI-E 3.7 V minimum, so no underglow there. Document in README / build guide (2026-12-08).
 31. Stage B part moves (decision 23 list) and outline +2.05 mm → approval pending the user's print of `build/print/encoder-fit-test.stl` (2026-12-08).
+32. Underglow → wired only, final; no 3.3 V alternative pursued (2026-12-08). Footprint fit test with MX switches: passed (user print); Choc pending.
 
 ## Notes
 
