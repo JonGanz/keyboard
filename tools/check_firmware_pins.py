@@ -45,8 +45,8 @@ def check_encoder(shield, half, exp):
 
 def check_keymap(path):
     text = strip_comments(read(path))
-    layers = re.findall(r"(?<![-\w])bindings\s*=\s*<(.*?)>;", text, re.S)
-    check(len(layers) == 6, f"keymap: 6 layers found ({len(layers)})")
+    layers = re.findall(r"(?<![-\w])bindings\s*=\s*<[ \t]*\n(.*?)>;", text, re.S)
+    check(len(layers) == 7, f"keymap: 7 layers found ({len(layers)})")
     for n, body in enumerate(layers):
         lines = [ln for ln in body.splitlines() if ln.strip()]
         counts = [len(re.findall(r"&\w+|\bTH_\w+|\bNUMPAD_TOGGLE", ln)) for ln in lines]
