@@ -34,27 +34,14 @@ SYSTEM = {
     "L T3": ("LOWER", HELD), "L T4": ("RAISE", HELD),
 }
 
-# Option 1: hold layer on right T1, right hand moves, left thumbs click, U/O/Y/P scroll.
-MOUSE_HOLD = {
+# Mouse layer (decision 35): toggled from right T1; ESDF moves, J / K / L click, U / M scroll, encoder scrolls.
+MOUSE = {
     "R T1": ("MOUSE", HELD),
-    "R c4_top": "Mv ↑", "R c5_home": "Mv ←", "R c4_home": "Mv ↓", "R c3_home": "Mv →",
-    "R c5_top": "Whl ↑", "R c3_top": "Whl ↓", "R c6_top": "Whl ←", "R c2_top": "Whl →",
-    "L T2": "LMB", "L T3": "RMB", "L T4": "MMB",
+    "L c4_top": "Mv ↑", "L c3_home": "Mv ←", "L c4_home": "Mv ↓", "L c5_home": "Mv →",
+    "R c5_home": "LMB", "R c4_home": "RMB", "R c3_home": "MMB",
+    "R c5_top": "Whl ↑", "R c5_bottom": "Whl ↓",
+    "L T5": "Enc ↕ MMB", "R T5": "Enc ↕ MMB",
 }
-
-# Option 2: mouse keys added to the numpad toggle layer, left hand (WASD) so the right hand keeps the keypad.
-MOUSE_NUMPAD = dict(
-    NUMPAD,
-    **{
-        "L c3_top": "Mv ↑", "L c2_home": "Mv ←", "L c3_home": "Mv ↓", "L c4_home": "Mv →",
-        "L c2_top": "Whl ↑", "L c4_top": "Whl ↓",
-        "L T2": "LMB", "L T3": "RMB", "L T4": "MMB",
-    },
-)
-
-# Option 3: option 1 without the scroll keys; the encoder (T5 position) scrolls, its push switch is MMB.
-MOUSE_ENCODER = {k: v for k, v in MOUSE_HOLD.items() if not str(v).startswith("Whl") and k != "L T4"}
-MOUSE_ENCODER.update({"L T4": "RAISE", "L T5": "Enc ↕", "R T5": "Enc ↕"})  # push = MMB, label in the title
 
 # RAISE as corrected by the user (decision 34): vim arrows on H J K L, PgDn moved down to N, nothing on I.
 RAISE = {
@@ -70,9 +57,7 @@ LAYERS = {
     "raise": ("RAISE (corrected, vim arrows)", RAISE),
     "numpad": ("NUMPAD (toggle, as implemented)", NUMPAD),
     "system": ("SYSTEM (LOWER+RAISE, as implemented)", SYSTEM),
-    "mouse-1-hold": ("MOUSE option 1: hold right T1", MOUSE_HOLD),
-    "mouse-2-numpad": ("MOUSE option 2: added to NUMPAD layer", MOUSE_NUMPAD),
-    "mouse-3-encoder": ("MOUSE option 3: encoder scrolls, push = MMB", MOUSE_ENCODER),
+    "mouse": ("MOUSE (toggle from right T1, as implemented)", MOUSE),
 }
 
 

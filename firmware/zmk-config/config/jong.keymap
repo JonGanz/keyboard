@@ -9,6 +9,7 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/outputs.h>
+#include <dt-bindings/zmk/pointing.h>
 
 /* Layer indices (QMK _BASE 0, _RAISE 1, _LOWER 2, _GAME 3; NUMPAD and SYSTEM are new) */
 #define BASE   0
@@ -17,6 +18,7 @@
 #define GAME   3
 #define NUMPAD 4
 #define SYSTEM 5
+#define MOUSE  6
 
 /* Set to 1 when an EC11 encoder is fitted and a jong_encoder_* shield is built. */
 #define JONG_ENCODER 0
@@ -43,6 +45,13 @@
 #define NUMPAD_TOGGLE &tog NUMPAD
 
 /*
+ * Mouse layer (decision 35): toggled on and off with right T1. Left hand ESDF moves the pointer (E up, S left, D down,
+ * F right), right hand J / K / L = left / right / middle click, U / M scroll up / down, encoder scrolls (push = middle click).
+ * Every other key is transparent, so the letters under the mouse keys do not type while the layer is on.
+ */
+#define TH_R1 &tog MOUSE
+
+/*
  * System layer (decision 33): LOWER + RAISE held together (conditional layer, bottom of the file).
  *   Bluetooth (nice!nano): BT_SEL 0-4 on 1-5 (left number row), BT_CLR on the Esc key, output toggle (USB/BLE) on 6.
  *   &bootloader and &sys_reset sit on both halves (Tab and Q on the left, \ and P on the right): they act on the half
@@ -50,6 +59,15 @@
  */
 
 / {
+    behaviors {
+        /* encoder rotation to mouse wheel: clockwise scrolls down */
+        scroll_encoder: scroll_encoder {
+            compatible = "zmk,behavior-sensor-rotate";
+            #sensor-binding-cells = <0>;
+            bindings = <&msc SCRL_DOWN>, <&msc SCRL_UP>;
+        };
+    };
+
     keymap {
         compatible = "zmk,keymap";
 
@@ -60,7 +78,7 @@
                 &kp TAB        &kp Q          &kp W          &kp E          &kp R          &kp T          &kp Y          &kp U          &kp I          &kp O          &kp P          &kp BSLH
                 NUMPAD_TOGGLE  &kp A          &kp S          &kp D          &kp F          &kp G          &kp DEL        &tog GAME      &kp H          &kp J          &kp K          &kp L          &kp SEMI       &kp SQT
                 &kp LSHFT      &kp Z          &kp X          &kp C          &kp V          &kp B          &kp LGUI       &none          &kp N          &kp M          &kp COMMA      &kp DOT        &kp FSLH       &kp RSHFT
-                TH_L1          TH_L2          TH_L3          TH_L4          &none          &none          TH_R4          TH_R3          TH_R2          &none
+                TH_L1          TH_L2          TH_L3          TH_L4          &none          &none          TH_R4          TH_R3          TH_R2          TH_R1
             >;
 #if JONG_ENCODER
             /* TODO(encoder-function): assumption, no encoder function is defined in the docs. */
@@ -121,6 +139,20 @@
                 &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans
                 &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans          &trans
             >;
+        };
+
+        mouse_layer {
+            display-name = "MOUSE";  /* ESDF moves, J/K/L = left/right/middle click, U/M scroll, encoder scrolls; toggled from right T1 */
+            bindings = <
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans
+                &trans           &trans           &trans           &mmv MOVE_UP     &trans           &trans           &trans           &msc SCRL_UP     &trans           &trans           &trans           &trans
+                &trans           &trans           &mmv MOVE_LEFT   &mmv MOVE_DOWN   &mmv MOVE_RIGHT  &trans           &trans           &trans           &trans           &mkp LCLK        &mkp RCLK        &mkp MCLK        &trans           &trans
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &msc SCRL_DOWN   &trans           &trans           &trans           &trans
+                &trans           &trans           &trans           &trans           &mkp MCLK        &mkp MCLK        &trans           &trans           &trans           &trans
+            >;
+#if JONG_ENCODER
+            sensor-bindings = <&scroll_encoder>;
+#endif
         };
     };
 

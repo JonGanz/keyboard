@@ -336,7 +336,7 @@ layers:
     type: trans
   - t: ''
     type: trans
-  'MOUSE option 1: hold right T1':
+  MOUSE (toggle from right T1, as implemented):
   - t: ''
     type: trans
   - t: ''
@@ -367,25 +367,14 @@ layers:
     type: trans
   - t: ''
     type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: Whl ←
-  - t: Whl ↑
   - t: Mv ↑
-  - t: Whl ↓
-  - t: Whl →
   - t: ''
     type: trans
   - t: ''
     type: trans
   - t: ''
     type: trans
-  - t: ''
-    type: trans
+  - t: Whl ↑
   - t: ''
     type: trans
   - t: ''
@@ -401,36 +390,6 @@ layers:
   - t: Mv ←
   - t: Mv ↓
   - t: Mv →
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
   - t: ''
     type: trans
   - t: ''
@@ -448,9 +407,6 @@ layers:
     type: trans
   - t: ''
     type: trans
-  - t: MOUSE
-    type: held
-  'MOUSE option 2: added to NUMPAD layer':
   - t: ''
     type: trans
   - t: ''
@@ -467,18 +423,6 @@ layers:
     type: trans
   - t: ''
     type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: Whl ↑
-  - t: Mv ↑
   - t: Whl ↓
   - t: ''
     type: trans
@@ -486,182 +430,18 @@ layers:
     type: trans
   - t: ''
     type: trans
-  - t: '7'
-  - t: '8'
-  - t: '9'
   - t: ''
     type: trans
+  - t: Enc ↕ MMB
+  - t: Enc ↕ MMB
   - t: ''
     type: trans
-  - t: NUM
-  - t: Mv ←
-  - t: Mv ↓
-  - t: Mv →
   - t: ''
     type: trans
   - t: ''
     type: trans
   - t: ''
     type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: '4'
-  - t: '5'
-  - t: '6'
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: '1'
-  - t: '2'
-  - t: '3'
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: LMB
-  - t: RMB
-  - t: MMB
-  - t: ''
-    type: trans
-  - t: NUM
-  - t: '0'
-  - t: ''
-    type: trans
-  'MOUSE option 3: encoder scrolls, push = MMB':
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: Mv ↑
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: Mv ←
-  - t: Mv ↓
-  - t: Mv →
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: ''
-    type: trans
-  - t: Enc ↕
-  - t: Enc ↕
-  - t: ''
-    type: trans
-  - t: LMB
-  - t: RMB
-  - t: RAISE
   - t: ''
     type: trans
   - t: ''
