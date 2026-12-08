@@ -69,12 +69,12 @@
         };
 
         raise_layer {
-            display-name = "RAISE";  /* F1-F9, Pause; nav cluster on right (arrows, Home/End, PgUp/PgDn) */
+            display-name = "RAISE";  /* F1-F9, Pause; vim arrows on H J K L (left, down, up, right), PgUp/Home/End on Y U _ O, PgDn on N */
             bindings = <
                 &kp PAUSE_BREAK  &kp F1           &kp F2           &kp F3           &kp F4           &kp F5           &kp F6           &kp F7           &kp F8           &kp F9           &trans           &trans
-                &trans           &trans           &trans           &trans           &trans           &trans           &kp PG_UP        &kp HOME         &kp UP           &kp END          &trans           &trans
-                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp PG_DN        &kp LEFT         &kp DOWN         &kp RIGHT        &trans           &trans
-                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans
+                &trans           &trans           &trans           &trans           &trans           &trans           &kp PG_UP        &kp HOME         &trans           &kp END          &trans           &trans
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp LEFT         &kp DOWN         &kp UP           &kp RIGHT        &trans           &trans
+                &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &kp PG_DN        &trans           &trans           &trans           &trans           &trans
                 &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans           &trans
             >;
         };

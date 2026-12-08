@@ -2,6 +2,113 @@ layout:
   qmk_info_json: drawer/info.json
   layout_name: LAYOUT_6x6
 layers:
+  RAISE (corrected, vim arrows):
+  - t: Pause
+  - t: F1
+  - t: F2
+  - t: F3
+  - t: F4
+  - t: F5
+  - t: F6
+  - t: F7
+  - t: F8
+  - t: F9
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: PgUp
+  - t: Home
+  - t: ''
+    type: trans
+  - t: End
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ←
+  - t: ↓
+  - t: ↑
+  - t: →
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: PgDn
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: RAISE
+    type: held
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
+  - t: ''
+    type: trans
   NUMPAD (toggle, as implemented):
   - t: ''
     type: trans

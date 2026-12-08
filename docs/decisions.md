@@ -62,6 +62,7 @@ Format: question → answer (date). Open items have no answer.
 31. Stage B part moves (decision 23 list) and outline +2.05 mm → approval pending the user's print of `build/print/encoder-fit-test.stl` (2026-12-08).
 32. Underglow → wired only, final; no 3.3 V alternative pursued (2026-12-08). Footprint fit test with MX switches: passed (user print); Choc pending.
 33. Keymap (2026-12-08): thumb order confirmed (T1 Ctrl, T2 Alt, T3 LOWER, T4 RAISE left; T4 Ctrl, T3 Space, T2 Enter right). Numpad layer = toggle from left c1_home, keypad 1-9 centred on K (U I O / J K L / M , .), 0 on right T2, right T3 (Space) also toggles it off; stays a toggle for now. System layer (LOWER+RAISE): BT select/clear, output toggle, `&bootloader` / `&sys_reset` per half, ZMK-standard. Encoder = volume up/down. Mouse control: open.
+34. RAISE layer corrected by the user (2026-12-08): the QMK extract in `docs/keymap/` is outdated here. Vim arrows on H J K L (left, down, up, right), PgDn moved down to N, nothing on I (the old Up position), PgUp / Home / End stay on Y / U / O. Applied to the ZMK keymap; `docs/keymap/keymap.yaml` and `img/layer-raise.*` still show the old QMK layer (`proposal-raise.png` is the current one). Other QMK layers may be outdated too; user to check.
 
 ## Notes
 

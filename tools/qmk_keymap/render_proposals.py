@@ -56,7 +56,18 @@ MOUSE_NUMPAD = dict(
 MOUSE_ENCODER = {k: v for k, v in MOUSE_HOLD.items() if not str(v).startswith("Whl") and k != "L T4"}
 MOUSE_ENCODER.update({"L T4": "RAISE", "L T5": "Enc ↕", "R T5": "Enc ↕"})  # push = MMB, label in the title
 
+# RAISE as corrected by the user (decision 34): vim arrows on H J K L, PgDn moved down to N, nothing on I.
+RAISE = {
+    "L c1_num": "Pause", **{f"L c{i}_num": f"F{i - 1}" for i in range(2, 7)},
+    "R c6_num": "F6", "R c5_num": "F7", "R c4_num": "F8", "R c3_num": "F9",
+    "R c6_top": "PgUp", "R c5_top": "Home", "R c3_top": "End",
+    "R c6_home": "←", "R c5_home": "↓", "R c4_home": "↑", "R c3_home": "→",
+    "R c6_bottom": "PgDn",
+    "L T4": ("RAISE", HELD),
+}
+
 LAYERS = {
+    "raise": ("RAISE (corrected, vim arrows)", RAISE),
     "numpad": ("NUMPAD (toggle, as implemented)", NUMPAD),
     "system": ("SYSTEM (LOWER+RAISE, as implemented)", SYSTEM),
     "mouse-1-hold": ("MOUSE option 1: hold right T1", MOUSE_HOLD),
