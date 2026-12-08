@@ -66,3 +66,18 @@ Sources: https://blog.keeb.io/kailh-choc-v2-switch-comparison/, https://deskthor
 - `caksoylar/zmk-rgbled-widget` (main e6b4677, 2026-07-09): needs 3 GPIO LEDs (`led-red`/`led-green`/`led-blue` aliases, Zephyr `gpio-leds`); no addressable (WS2812/SK6812) support. PR #15 (WS2812) closed unmerged 2026-08-17.
 - Forks: `phsb5321/zmk-rgbled-widget` (WS2812 on its own strip/pin, `CONFIG_RGBLED_WIDGET_WS2812`); `awkannan/zmk-smart-rgbled-widget` (reuses the underglow strip, stale since 2025-03). Neither saves pins reliably, so the 3-GPIO RGB LED stays (decision 4a, 16).
 - nice!nano v2 on-board: orange charge LED (hardware), blue user LED (P0.15, not on the header). Both face the controller, hidden under the case top unless a window/light pipe is added.
+
+## Underglow on other splits (2026-12-07, partly unverified)
+
+| Board | Per half | Part | Face | Source |
+|---|---|---|---|---|
+| Corne v3 | 6 | WS2812B 5050 | back, shining down | foostan/crkbd `docs/corne-cherry/v3/buildguide_en.md` |
+| Corne classic | 6 | SK6812MINI | back, shining down | daysgobye/crkbd `corne-classic/doc/buildguide_en.md` |
+| Lily58L | 6 | WS2812 5050 | not stated | Keycapsss/Lily58L-Build-Guide |
+| Sofle RGB | 6 "drop lights" (12 in BOM) | SK6812 mini | back, shining down | josefadamcik.github.io/SofleKeyboard/build_guide_rgb.html |
+| Kyria rev3 | 6 (12 in kit) | WS2812B | back, shining down; chain head, JP2 bypass | docs.splitkb.com/product-guides/kyria/build-guides/revision-3 |
+| Aurora series | 6 (Corne, from schematic snippet) | WS2812B | back, "distributed along the PCB" | docs.splitkb.com/product-guides/aurora-series/build-guide/rgb-underglow |
+
+- Not verified: Iris rev 6/7, Corne v4, Ferris/Sweep (likely none), exact positions (PCB images not read).
+- Convention: 6 per half, top-mount on the back face, on VCC (5 V assumed). None found using reverse-mount SK6812MINI-E for underglow.
+- Diffusion: light through a translucent bottom plate/case or the gap under the board (splitkb FAQ); no diffusers found.
