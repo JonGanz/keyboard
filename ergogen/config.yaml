@@ -353,10 +353,11 @@ pcbs:
           label2: WIRED ONLY
       # Optional EC11 (wired builds): A/C on the LED_R/LED_G nets, common B on GND, push switch parallel to T5
       encoder:
-        what: ceoloide/rotary_encoder_ec11_ec12
+        what: local/rotary_encoder_ec11_ec12
         where: ctrl_encoder
         params:
           reversible: true
+          terminal_drill_length: 1.25   # 2.5x the 0.5 mm slot width (JLCPCB)
           A: LED_R
           B: GND
           C: LED_G
