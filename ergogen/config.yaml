@@ -121,6 +121,10 @@ points:
     # 90 in the board frame; 30 put the pads on T5's holes). Wired builds.
     ctrl_encoder:
       anchor: {ref: thumb_fan_top_t5_thumb, shift: [7.75, 4.5], rotate: 120}
+    # External underglow strip header (decision 25, wired builds), 3 pins in a column along Y: flipping the board keeps
+    # the north-to-south order. Beside UG1, below C7, east of the thumb block, reachable from the case interior.
+    ctrl_strip_header:
+      anchor: {shift: [121.1, 1.2]}
     # M2 mounting holes, approved 2026-12-07 (decision 15); tools/render_placement.py verifies keep-outs
     ctrl_hole_1:
       anchor: {shift: [118.0, -25.3]}
@@ -335,6 +339,18 @@ pcbs:
           P2: "{{ug_out}}"
           P3: GND
           P4: "{{ug_in}}"
+      # External addressable strip (wired builds), pin 1 north: VCC, DATA (D3, parallel with UG1 DIN), GND
+      ug_header:
+        what: local/pin_header_1x3
+        where: ctrl_strip_header
+        params:
+          designator: JUG
+          pin_1: VCC
+          pin_2: UNDERGLOW
+          pin_3: GND
+          pin_labels: 5V,DAT,GND
+          label: UG STRIP
+          label2: WIRED ONLY
       # Optional EC11 (wired builds): A/C on the LED_R/LED_G nets, common B on GND, push switch parallel to T5
       encoder:
         what: ceoloide/rotary_encoder_ec11_ec12

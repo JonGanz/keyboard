@@ -167,9 +167,9 @@ def audit_parts(refs, nets):
     reaches("LED_G_K", {"RLG1", "LED1"})
     reaches("LED_B_K", {"RLB1", "LED1"})
     reaches("SPARE", {"MCU1"})
-    reaches("VCC", {"MCU1", "F1", *ug})
-    reaches("GND", {"MCU1", "TRRS1", "RST1", "JST1", "LED1", "RE1", *ug})
-    reaches("UNDERGLOW", {"MCU1", ug[0]})
+    reaches("VCC", {"MCU1", "F1", "JUG1", *ug})
+    reaches("GND", {"MCU1", "TRRS1", "RST1", "JST1", "LED1", "RE1", "JUG1", *ug})
+    reaches("UNDERGLOW", {"MCU1", "JUG1", ug[0]})
     for a, b in zip(ug, ug[1:]):
         reaches(f"UG_{a[2:]}", {a, b})
     check(members(nets, f"UG_{ug[-1][2:]}") == {ug[-1]}, f"last LED data out UG_{ug[-1][2:]} only on {ug[-1]}")
@@ -226,6 +226,11 @@ def audit_polarity(refs, nets):
             check(landing_net(num, mirrored) == want[colour], f"LED {half}: {colour} lead lands in net {landing_net(num, mirrored)}")
     wrong = [colour for num, colour in order.items() if landing_net(num, True) != want[colour]]
     check(len(wrong) > 0, f"LED right, NOT turned: leads {wrong} would land in the wrong net, so the rule is needed")
+    # Strip header: pins in a column along Y. Flipping the board mirrors X only, so the north-to-south order is the same on both halves.
+    header = sorted((y, net) for _, _, _, y, net in refs["JUG1"]["pads"])
+    check([net for _, net in header] == ["VCC", "UNDERGLOW", "GND"],
+          f"strip header JUG1, both halves: pins north to south {[net for _, net in header]} (column along Y, order survives the flip)")
+    check(len({x for _, _, x, _, _ in refs["JUG1"]["pads"]}) == 1, "strip header JUG1: all pins on one X (column)")
     print("  info Power switch: holes on one line, pad pattern symmetric; right half: part turned so the lever still faces the board edge -> "
           "physical pin 3 lands in the RAW hole; function identical, ON label (north end) valid on both halves")
     print("  info TRRS (symmetric footprint): both mirrored pad sets carry the same nets; same cable orientation on both halves")

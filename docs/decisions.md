@@ -53,7 +53,7 @@ Format: question → answer (date). Open items have no answer.
 22. Status RGB LED → common cathode (2026-12-07). Lead pitch open until a part is chosen (footprint `pitch`, 1.7 mm placeholder).
 23. Stage B part moves → approved (2026-12-07): reset +1.55 mm, serial resistor +1.64 mm, PTC +0.70 mm, JST +2.4 mm north; encoder turned 90° (knob position unchanged); outline 145 × 119 mm (+2.05 mm east).
 24. Controller and JST solder jumpers under the module → assembly rule: bridge them before fitting the controller or its sockets (2026-12-07).
-25. Underglow → optional for the wired build only (bulkier case, built-in tent), 5 V from Pro Micro VCC; 6 × SK6812MINI-E per half (reverse-mount, lens through cutout), spread around the board like Corne/Kyria/Aurora (research); on-board LEDs fit only along the south edge and thumbs (`docs/img/underglow.png`), so add a 3-pin THT strip header (5V, data, GND; data in the middle, reversible) on D3 next to the controller for an addressable strip inside the wired case; fit board LEDs or strip (2026-12-07).
+25. Underglow → optional for the wired build only (bulkier case, built-in tent), 5 V from Pro Micro VCC; 6 × SK6812MINI-E per half (reverse-mount, lens through cutout), spread around the board like Corne/Kyria/Aurora (research); on-board LEDs fit only along the south edge and thumbs (`docs/img/underglow.png`), so add a 3-pin THT strip header (5V, data, GND in a north–south column, so the flip keeps the order) on D3, east of the thumbs (controller area full) for an addressable strip inside the wired case; fit board LEDs or strip (2026-12-07).
 
 ## Notes
 
