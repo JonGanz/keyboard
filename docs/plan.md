@@ -49,7 +49,7 @@ Phases; each ends with something to check before moving on.
      | JP1 | `local/solder_jumper` | `BAT_P` - `BAT_SW`, open: bridge for nice!nano only (decision 3b) |
      | PWR1 | `local/power_switch_sk12d07` | common `BAT_SW`, ON throw `RAW` |
      | LED1 + RLR1/RLG1/RLB1 | `local/led_rgb_3mm_tht` (common cathode), `local/passive_tht_2pin` | GPIO `LED_x` - resistor - `LED_x_K` - LED; common on GND; lead pitch 1.7 mm (parameter, check the part) |
-     | RE1 | `ceoloide/rotary_encoder_ec11_ec12`, reversible | A `LED_R`, C `LED_G`, common B `GND`, push S1 `COL7`, S2 `t5_thumb_A` |
+     | RE1 | `local/rotary_encoder_ec11_ec12` (ceoloide copy: param `terminal_drill_length`, config 1.25 so the A/B/C/S1/S2 slots are 1.25 x 0.5 mm = 2.5x, JLCPCB slot rule; pad 1.6 x 1.1 unchanged, ring 0.175 mm at the ends), reversible | A `LED_R`, C `LED_G`, common B `GND`, push S1 `COL7`, S2 `t5_thumb_A` |
      | UG1-6 | `local/led_sk6812mini_e_underglow` (ceoloide copy: cutout kept, F.CrtYd fix, pads 0.3 mm further out to clear the cutout by 0.5 mm), reversible, `reverse_mount: true`, key-side face, lens through the cutout | VCC, GND, chain `UNDERGLOW` > `UG_1` ... `UG_6` (wired build only, 5 V); count/positions: proposal `docs/img/underglow.png` (`tools/underglow_positions.py`), 6 LEDs: south strip and east side, no room elsewhere; LiPo constraint dropped |
      | JUG1 | `local/pin_header_1x3` (new): 3 plated holes 1.0 mm / 1.7 mm pad, 2.54 mm pitch in a column along Y, silk and courtyard on both faces, labels `5V` `DAT` `GND` + `UG STRIP` / `WIRED ONLY` | pin 1 (north, square) `VCC`, pin 2 `UNDERGLOW` (D3, parallel with UG1 DIN), pin 3 `GND`; point `ctrl_strip_header` (121.1, 1.2): below C7, beside UG1, reachable from the case interior |
 
