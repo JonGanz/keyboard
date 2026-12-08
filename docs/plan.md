@@ -53,6 +53,26 @@ Phases; each ends with something to check before moving on.
      | UG1-6 | `local/led_sk6812mini_e_underglow` (ceoloide copy: cutout kept, F.CrtYd fix, pads 0.3 mm further out to clear the cutout by 0.5 mm), reversible, `reverse_mount: true`, key-side face, lens through the cutout | VCC, GND, chain `UNDERGLOW` > `UG_1` ... `UG_6` (wired build only, 5 V); count/positions: proposal `docs/img/underglow.png` (`tools/underglow_positions.py`), 6 LEDs: south strip and east side, no room elsewhere; LiPo constraint dropped |
      | JUG1 | `local/pin_header_1x3` (new): 3 plated holes 1.0 mm / 1.7 mm pad, 2.54 mm pitch in a column along Y, silk and courtyard on both faces, labels `5V` `DAT` `GND` + `UG STRIP` / `WIRED ONLY` | pin 1 (north, square) `VCC`, pin 2 `UNDERGLOW` (D3, parallel with UG1 DIN), pin 3 `GND`; point `ctrl_strip_header` (121.1, 1.2): below C7, beside UG1, reachable from the case interior |
 
+   - Plated-hole pad rings (2026-12-08, enlarged copper only, drills unchanged; `ergogen/config.yaml` params, local copies of the ceoloide mcu / trrs / reset / jst footprints gained `pad_size` / `pad_extra`, EC11 `terminal_pad` / `mounting_pad_extra`, LED `flat_marker`). Limits: board edge 0.5 mm, hole clearance 0.25 mm (KiCad project rule, `tools/pcb_setup.py`), courtyards, copper gaps 0.2 mm.
+
+     | Part | Pad before | Pad now | Ring now (before) |
+     |---|---|---|---|
+     | Diodes D1-D31 (0.9) | 1.8 | 2.0 | 0.55 (0.45) |
+     | MCU1 sockets (1.0) | 1.7 | 1.8 | 0.40 (0.35); jumper vias stay 0.8 / 0.4 (ring 0.2): footprint tracks need 0.2 mm |
+     | TRRS1 slots (0.9 x 1.5 / 2.6) | 1.6 x 2.2 / 1.6 x 3.3 | 1.7 x 2.3 / 1.7 x 3.4 | 0.40 (0.35) |
+     | RST1 (1.0) | 1.7 | 1.8 | 0.40 (0.35) |
+     | JST1 (0.75) | 1.2 x 1.75 | 1.5 x 1.9 | 0.375 sides / 0.575 ends (0.225 / 0.5) |
+     | PWR1 pins (0.9) / leg slots (0.8 x 1.6) | 1.6 / 1.4 x 2.2 | 1.7 / 1.4 x 2.4 | 0.40 / 0.30 sides, 0.40 ends (0.35 / 0.30, 0.30) |
+     | LED1 (0.9) | 1.4 | 1.49 | 0.295 (0.25); pitch 1.7 mm limits it, silkscreen flat marker as two stubs |
+     | RLR/RLG/RLB (0.9) | 1.6 | 1.65 | 0.375 (0.35); courtyard vs D24 limits it |
+     | F1 PTC, R1 (0.9) | 1.6 | 1.6 | 0.35; east pad 0.5 mm from the board edge, R1 silkscreen |
+     | JUG1 (1.0) | 1.7 | 1.8 | 0.40 (0.35); 0.74 mm between pads |
+     | RE1 terminal slots (0.5 x 1.25) | 1.6 x 1.1 | 1.85 x 1.3 | 0.30 ends / 0.40 sides (0.175 / 0.30); the 0.25 mm hole clearance to the S31 NPTH hole (0.2504 now) limits the ends |
+     | RE1 mounting slots (2.3 x 1.5) | 2.6 x 1.8 | 3.1 x 2.3 | 0.40 (0.15) |
+     | UG1-6 vias (0.4) | 0.8 | 0.9 | 0.25 (0.20); 1.0 breaks the 0.2 mm clearance to the footprint tracks |
+
+     Checks: clearance minima hole/hole 0.391, hole/copper 0.250 (was 0.273), copper/copper 0.153; DRC unchanged categories; test board identical. Re-routed (799 s): 0 unconnected, DRC 62 + 62 + 89 only, check_nets 0 failures.
+
    - Moves from the approved placement (real pads are bigger than the part rectangles): reset +1.55 mm, serial resistor +1.64 mm, PTC +0.70 mm (all north, east strip: reset pads sit 6.5 mm apart and met the power switch leg); JST +2.4 mm north (mating plug zone met the C7-home diode); LED resistors +1.3 mm east (decision 27), spaced 3.0 mm, standing along Y. `ctrl_encoder` rotation 30 → 120 in T5's frame (EC11 square to the board, pins east; 30 left the pads on T5's holes). Outline 142.81 → 144.86 mm wide (+2.05 mm east: EC11 pins), height unchanged; `render_placement.PARTS` sizes now cover real pad extents (PTC 5.7 wide, LED resistors 7.6 × 3.4, encoder 13 × 16.1). No keys or holes moved.
    - Checks (2026-12-07): `tools/pcb_clearance_check.py` 781 pads, min hole/hole 0.391, hole/copper 0.273, copper/copper 0.153 (deliberate 0.15 mm gap of the ceoloide JST jumper pads, pad-local clearance); `kicad-cli pcb drc`: 62 copper_edge_clearance + 62 hole_to_hole (accepted), 87 lib_footprint_issues (`local`/`ceoloide` library not configured), 326 unconnected (unrouted), nothing else; `tools/check_nets.py` 0 failures (matrix counts, controller pins both halves, parts, RAW/BAT path, polarity). Test board output byte-identical.
    - Polarity per half (`tools/check_nets.py` checks the nets; the assembly rule makes the right half correct):

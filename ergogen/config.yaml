@@ -182,6 +182,7 @@ pcbs:
         where: [["/^(matrix|thumb)_/", "-thumb_fan_top_t5_thumb"]]
         adjust: {shift: [0, 8.7]}
         params:
+          pad_diameter: 2.0   # ring 0.55 mm (stock 1.8)
           from: "{{colrow}}_A"
           to: "{{row_net}}"
       # T5: diode 2 mm west, 0.05 mm south of the default (decision 18, room for the optional encoder)
@@ -190,6 +191,7 @@ pcbs:
         where: thumb_fan_top_t5_thumb
         adjust: {shift: [-2.0, 8.75]}
         params:
+          pad_diameter: 2.0   # ring 0.55 mm (stock 1.8)
           from: "{{colrow}}_A"
           to: "{{row_net}}"
       # M2, NPTH 2.2 mm: the screws only fix the board, no ground connection wanted
@@ -199,13 +201,14 @@ pcbs:
       # Stage B: controller, jack, power, status LED, encoder, underglow. Nets: layout/pin_map.yaml.
       # Pin names are ceoloide's (P1 = D3 ... P9 = B5 on the west-of-datasheet column, F4 = P21 ... B6 = P10).
       mcu:
-        what: ceoloide/mcu_nice_nano
+        what: local/mcu_nice_nano
         where: ctrl_mcu
         params:
           reversible: true
           reverse_mount: false
           only_required_jumpers: true
           show_instructions: false
+          pad_size: 1.8   # ring 0.4 mm (stock 1.7); the jumper vias stay 0.8 (footprint tracks)
           RAW: RAW
           GND: GND
           RST: RST
@@ -248,12 +251,13 @@ pcbs:
           P10_label: B6
       # Wired split link: tip = VCC through the PTC, sleeve = GND, ring 2 = SERIAL through 220 ohm
       trrs:
-        what: ceoloide/trrs_pj320a
+        what: local/trrs_pj320a
         where: ctrl_trrs
         adjust: {shift: [0, 6.05]}   # footprint origin at the body's north edge, the point is the body centre
         params:
           reversible: true
           symmetric: true
+          pad_extra: 0.1   # pads 1.7 x 2.3 / 1.7 x 3.4 (stock 1.6 x 2.2 / 1.6 x 3.3), ring 0.4 mm
           TP: TRRS_VCC
           R2: TRRS_SERIAL
           SL: GND
@@ -262,7 +266,7 @@ pcbs:
         where: ctrl_ptc
         params:
           designator: F
-          pitch: 5.08
+          pitch: 5.08   # pad stays 1.6 (ring 0.35): the east pad is 0.5 mm from the board edge (same for R1: silkscreen circle)
           body: rect
           body_size: [5.0, 3.0]
           from: VCC
@@ -274,20 +278,22 @@ pcbs:
           from: SERIAL
           to: TRRS_SERIAL
       reset:
-        what: ceoloide/reset_switch_tht_top
+        what: local/reset_switch_tht_top
         where: ctrl_reset
         adjust: {rotate: 90}
         params:
           reversible: true
+          pad_size: 1.8   # ring 0.4 mm (stock 1.7)
           from: GND
           to: RST
       # Battery: JST (reversible, body on the case-floor face) -> solder jumper (nice!nano only) -> switch -> RAW
       jst:
-        what: ceoloide/battery_connector_jst_ph_2
+        what: local/battery_connector_jst_ph_2
         where: ctrl_jst
         adjust: {shift: [0, 2.45]}   # footprint origin at the pin row, the point is the body centre
         params:
           reversible: true
+          pad_size: [1.5, 1.9]   # ring 0.375 mm at the sides, 0.575 at the ends (stock 1.2 x 1.75)
           BAT_P: BAT_P
           BAT_N: GND
       battery_jumper:
@@ -301,6 +307,8 @@ pcbs:
         what: local/power_switch_sk12d07
         where: ctrl_power
         params:
+          pin_pad: 1.7   # ring 0.4 mm (stock 1.6)
+          leg_pad: [1.4, 2.4]   # width limited by the board edge (0.5 mm); length +0.2 (ring 0.4 at the ends)
           from: BAT_SW
           to: RAW
       # Optional RGB status LED, common cathode (wireless builds); series resistors on the GPIO side
@@ -308,6 +316,8 @@ pcbs:
         what: local/led_rgb_3mm_tht
         where: ctrl_led
         params:
+          pad_diameter: 1.49   # pitch 1.7 mm, copper gap 0.21 (stock 1.4): ring 0.295 mm
+          flat_marker: stubs   # the bar between pad 1 and 2 would clip in the 0.21 mm gap
           red: LED_R_K
           common: GND
           green: LED_G_K
@@ -316,23 +326,24 @@ pcbs:
         what: local/passive_tht_2pin
         where: ctrl_led_res
         adjust: {shift: [-3.0, 0], rotate: 90}
-        params: {designator: RLR, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_R, to: LED_R_K}
+        params: {designator: RLR, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_R, to: LED_R_K}
       led_res_g:
         what: local/passive_tht_2pin
         where: ctrl_led_res
         adjust: {rotate: 90}
-        params: {designator: RLG, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_G, to: LED_G_K}
+        params: {designator: RLG, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_G, to: LED_G_K}
       led_res_b:
         what: local/passive_tht_2pin
         where: ctrl_led_res
         adjust: {shift: [3.0, 0], rotate: 90}
-        params: {designator: RLB, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_B, to: LED_B_K}
+        params: {designator: RLB, pad_diameter: 1.65, body_pad: 2, body_size: [2.0, 2.0], courtyard_margin: 0.1, from: LED_B, to: LED_B_K}
       # Optional underglow (reverse-mount SK6812MINI-E, 3.6 x 3.1 mm cutout each), VCC from the controller (ext-power switched on nice!nano)
       underglow:
         what: local/led_sk6812mini_e_underglow
         where: /^ctrl_ug_/
         params:
           reversible: true
+          via_size: 0.9   # ring 0.25 mm (stock 0.8); 1.0 breaks the 0.2 mm clearance to the footprint tracks
           reverse_mount: true   # lens down through the cutout, LED on the key-side face of each half
           side: B
           P1: VCC
@@ -345,6 +356,7 @@ pcbs:
         where: ctrl_strip_header
         params:
           designator: JUG
+          pad_diameter: 1.8   # ring 0.4 mm (stock 1.7); 0.74 mm between pads at 2.54 pitch
           pin_1: VCC
           pin_2: UNDERGLOW
           pin_3: GND
@@ -358,6 +370,8 @@ pcbs:
         params:
           reversible: true
           terminal_drill_length: 1.25   # 2.5x the 0.5 mm slot width (JLCPCB)
+          terminal_pad: [1.85, 1.3]     # ring 0.30 mm at the slot ends (limit: 0.25 mm hole clearance to the S31 NPTH hole), 0.4 mm at the sides (stock 1.6 x 1.1)
+          mounting_pad_extra: 0.8       # ring 0.4 mm (stock 0.3 extra, ring 0.15)
           A: LED_R
           B: GND
           C: LED_G
