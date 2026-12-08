@@ -46,10 +46,27 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Foam | 1-2 mm, under PCB | n/a | 1 sheet | all | to buy | research note; relief for sockets |
 | Rubber feet / bumpers | silicone, adhesive | 4 | 10 | all | to buy | count and size TBD |
 | Tenting hardware | magnets / 1/4"-20 insert / legs | TBD | TBD | optional | TBD | decision 10, open (phase 5) |
-| **Tools / consumables** | | | | | | |
-| Solder, flux, iron | leaded or lead-free, flux pen | n/a | n/a | all | TBD | check own stock; all parts self-soldered (decision 9) |
-| Tweezers / desoldering braid | | n/a | n/a | all | TBD | for SK6812MINI-E and sockets |
-| Spare switch puller / keycap puller | | n/a | 1 | all | TBD | |
+
+## Tools & supplies
+
+Not parts of the keyboard; reused across builds. Status: owned / to buy / check stock.
+
+| Item | Spec | Qty | Needed for | Status | Notes |
+|---|---|---|---|---|---|
+| Soldering iron | temperature-controlled, fine conical + small chisel tip | 1 | all | check stock | all parts self-soldered (decision 9) |
+| Solder | 0.5–0.8 mm rosin core, 63/37 leaded or SAC305 | 1 roll | all | check stock | |
+| Flux | pen or no-clean paste | 1 | all | check stock | needed for SK6812MINI-E and solder jumpers |
+| Desoldering braid | 2 mm | 1 | all | check stock | clearing jumpers, rework |
+| Desoldering pump | | 1 | all | check stock | THT rework (controller headers) |
+| Tweezers | fine, ESD-safe | 1 | all | check stock | SK6812MINI-E, small THT parts |
+| Flush cutters | | 1 | all | check stock | trim THT leads (diodes, resistors, headers) |
+| Multimeter | continuity + diode test | 1 | all | check stock | check LED/JST polarity, matrix, jumpers |
+| Isopropyl alcohol + brush | ≥ 90 % | 1 | all | check stock | flux cleanup |
+| PCB holder / helping hands | | 1 | all | check stock | |
+| Kapton tape | | 1 roll | all | check stock | hold parts when flipping the board |
+| Heat-set insert tip | M2, for the iron | 1 | case | to buy | only if inserts are used (phase 5) |
+| 3D printer | | 1 | case | check stock | case, fit-test plate |
+| Switch + keycap puller | | 1 | all | check stock | |
 
 ## Open questions
 
