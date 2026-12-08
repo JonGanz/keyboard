@@ -55,6 +55,7 @@ Format: question → answer (date). Open items have no answer.
 24. Controller and JST solder jumpers under the module → assembly rule: bridge them before fitting the controller or its sockets (2026-12-07).
 25. Underglow → optional for the wired build only (bulkier case, built-in tent), 5 V from Pro Micro VCC; 6 × SK6812MINI-E per half (reverse-mount, lens through cutout), spread around the board like Corne/Kyria/Aurora (research); on-board LEDs fit only along the south edge and thumbs (`docs/img/underglow.png`), so add a 3-pin THT strip header (5V, data, GND in a north–south column, so the flip keeps the order) on D3, east of the thumbs (controller area full) for an addressable strip inside the wired case; fit board LEDs or strip (2026-12-07).
 26. Phase 4 routing → Freerouting autorouted draft first, user reviews; manual fixes in KiCad as needed (2026-12-07).
+27. Status LED resistors (RLR1/RLG1/RLB1) → moved 1.0 mm east (2026-12-08): RLR1 pad 1 now 1.9 mm from MH3 hole edge (was 1.15), room for an M2 head/washer. LED1 stays: +1.0 mm put its pad 4 on the MCU1 silk (4 silk_over_copper warnings).
 
 ## Notes
 
