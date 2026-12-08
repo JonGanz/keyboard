@@ -51,6 +51,11 @@ Format: question → answer (date). Open items have no answer.
 20. Pin map (`layout/pin_map.yaml`, `docs/img/pin-map.png`, `docs/pin-map.md`) → approved (2026-12-07): controller components facing the PCB, USB north; solder jumpers on rows 1–4 only (ceoloide `only_required_jumpers`), so rows 5–12 swap columns on the right half and firmware gets a pin list per half. Matrix col2row 5 × 7 (ROW1–5 west, COL5–7 west, COL1–4 east); thumbs ROW5 × COL3–7, encoder push = T5. D2 serial, D3 underglow, D4/C6/D1 status LED R/G/B (R/G = encoder A/B on wired builds), D0 spare (D0/D1 = OLED I2C on wired Pro Micro builds, left half only).
 21. Hole 6 clashed with the C3-top Choc pad (placement keep-out ignored pads; now included) → move to option A (49.0, 36.2), 2.69 mm, full 2 mm head keep-out (`docs/img/hole-6-options.png`) (2026-12-07).
 
+22. Status RGB LED → common cathode (2026-12-07). Lead pitch open until a part is chosen (footprint `pitch`, 1.7 mm placeholder).
+23. Stage B part moves → approved (2026-12-07): reset +1.55 mm, serial resistor +1.64 mm, PTC +0.70 mm, JST +2.4 mm north; encoder turned 90° (knob position unchanged); outline 145 × 119 mm (+2.05 mm east).
+24. Controller and JST solder jumpers under the module → assembly rule: bridge them before fitting the controller or its sockets (2026-12-07).
+25. Underglow → optional for the wired build only (bulkier case, built-in tent); purpose, count and positions under review (2026-12-07).
+
 ## Notes
 
 - BT device selection: keymap behaviors (`&bt BT_SEL 0`–`4`, `BT_NXT`, `BT_CLR`) on a layer. 5 profiles. No hardware switch needed.
