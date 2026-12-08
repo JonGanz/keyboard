@@ -37,6 +37,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | OLED | I2C on D0/D1, left half, Pro Micro only | 1 | 1 | optional (wired) | TBD | pin map shared pins; no footprint decided |
 | **Optional** | | | | | | |
 | Underglow LED | SK6812MINI-E (reverse mount, 3.6 x 3.1 mm PCB cutout each), SMD, key-side face, lens down | 6 | 12 + 2 spares | optional, wired build only | to buy | decision 25; positions pending approval: `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
+| Underglow strip header | 1x3 pin header 2.54 mm male, THT (plastic on the case-floor face) + 3-pole Dupont / JST-PH pigtail to an addressable 5 V strip (WS2812B / SK6812, typically 60 LED/m, length TBD per case) | 1 | 2 | optional, wired build only | to buy | decision 25; `local/pin_header_1x3`, pin order north to south `5V` `DAT` `GND`, DAT = D3 in parallel with UG1 DIN (board LEDs and strip show the same pattern on the first LEDs if both are fitted) |
 | Underglow cap | none | 0 | 0 | optional | n/a | the footprint has no decoupling pads |
 | **Mechanical / case** | | | | | | |
 | M2 screw | length TBD (case + PCB stack) | 7 | 16 | all | to buy | 7 pinned holes per half |
@@ -70,7 +71,7 @@ Not parts of the keyboard; reused across builds. Status: owned / to buy / check 
 
 ## Open questions
 
-- Underglow: wired build only (decision 25), 5 V from Pro Micro VCC, in spec (SK6812MINI-E VDD 3.7-5.5 V, IC parameters at 4.5-5.5 V, data high 0.7xVDD; datasheet rev 04 s.8); not for the 3.3 V nice!nano build. Check that the Pro Micro clone has 5 V on VCC (some put 3.3 V). 6 per half, positions proposed (south strip and east side only: no 10.8 x 3.8 mm envelope fits between the keys elsewhere); user to confirm. Up to ~60 mA each at full white, 6 x 60 = 360 mA per half: limit brightness in firmware (USB budget). Mounting: reverse mount, 3.6 x 3.1 mm cutout each, body ~0.92 mm above the PCB, no plate pocket needed. RGB LED 3 mm pitch: no real datasheet found; 1.7 mm is a compromise (2.54 mm on some, ~1.3 mm on 5 mm parts), set `pitch` once the part is chosen.
+- Underglow: wired build only (decision 25), 5 V from Pro Micro VCC, in spec (SK6812MINI-E VDD 3.7-5.5 V, IC parameters at 4.5-5.5 V, data high 0.7xVDD; datasheet rev 04 s.8); not for the 3.3 V nice!nano build. Check that the Pro Micro clone has 5 V on VCC (some put 3.3 V). 6 per half, positions proposed (south strip and east side only: no 10.8 x 3.8 mm envelope fits between the keys elsewhere); user to confirm. Up to ~60 mA each at full white, 6 x 60 = 360 mA per half: limit brightness in firmware (USB budget). Strip LEDs on the header add ~60 mA each at full white: keep the total (board LEDs + strip + controller) under the USB 500 mA and cap brightness in firmware. Mounting: reverse mount, 3.6 x 3.1 mm cutout each, body ~0.92 mm above the PCB, no plate pocket needed. RGB LED 3 mm pitch: no real datasheet found; 1.7 mm is a compromise (2.54 mm on some, ~1.3 mm on 5 mm parts), set `pitch` once the part is chosen.
 - LED resistor values: no values documented; common cathode chosen; need the RGB LED part (Vf per colour, 3.3 V rail, typically R about 2 V, G/B about 3 V, so G and B need much smaller resistors than R) and its lead pitch.
 - PTC fuse exact part and hold current (~200 mA, decision 2c).
 - Case hardware: M2 screw length, insert vs standoff, bumper size (phase 5, case not designed).
@@ -110,5 +111,6 @@ Parts per half. x = fit, o = optional, - = leave out, bridge = solder-bridge the
 | EC11 encoder (RE1) | - | o | wired | x | | |
 | T5 hotswap sockets | x | x | x | leave out | | |
 | SK6812MINI-E (UG1-6) | - | o | o (wired) | | | x |
+| Underglow strip header (JUG1) | - | o | o (wired) | | | x |
 
 Notes: the encoder A/B and the RGB LED share D4/C6 (populate one); wired builds use the encoder, wireless builds the LED. OLED on D0/D1 (Pro Micro, left half) is not on the board.

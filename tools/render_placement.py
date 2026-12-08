@@ -52,6 +52,7 @@ PARTS = {
     "ctrl_led": (3.2, 3.2, "top", "RGB LED"),
     "ctrl_led_res": (7.6, 3.4, "top", "3 × R"),
     "ctrl_encoder": (13.0, 16.1, "top", "Encoder (opt.)"),
+    "ctrl_strip_header": (2.54, 7.62, "top", "UG strip header"),
     "ctrl_jst": (8.0, 6.0, "bottom", "JST-PH"),
     "ctrl_jumper": (3.0, 2.0, "bottom", "BAT jumper"),
     "ctrl_battery": (59.0, 37.0, "battery", "LiPo 303759 (under PCB)"),
