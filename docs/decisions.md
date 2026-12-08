@@ -67,6 +67,7 @@ Format: question → answer (date). Open items have no answer.
 36. Mouse layer → keep L as middle click; simple toggle, no auto-exit timeout (2026-12-08).
 37. Decision 31 approved (2026-12-08): stage B part moves and outline +2.05 mm. Footprint fit tests: MX and Choc fit the first plate; the encoder plate fits for both MX and Choc at the same encoder position (terminal slots snug, FDM print). EC11 terminal slots lengthened 1.0 → 1.25 mm (2.5x ratio, JLCPCB plated-slot rule: width >= 0.5 mm, length >= 2x, 2.5x recommended); all checks pass and the board is re-routed with 0 unconnected.
 38. Annular rings (2026-12-08): all plated pads enlarged where limits allowed, drills unchanged (diodes 2.0, MCU / reset / JUG1 1.8, TRRS +0.1, JST 1.5 x 1.9, EC11 terminals 1.85 x 1.3 and tabs 3.1 x 2.3, switch pins 1.7, LED 1.49, LED resistors 1.65). Scaled back: PTC / R1 1.6 (board edge), MCU jumper vias 0.8, UG vias 0.9, RE1 terminal slots 1.85 (0.2504 mm to the S31 NPTH hole, limit 0.25). Local copies of the MCU, TRRS, reset and JST footprints; ring table in `docs/plan.md`. Board re-routed, 0 unconnected, same DRC categories.
+39. EC11 terminal pads 1.85 → 1.8 x 1.3 mm (2026-12-08, user request): hole clearance to the S31 NPTH hole 0.2504 → 0.269 mm (limit 0.25), ring 0.275 mm at the slot ends. First re-route left 2 nets unrouted (COL1, LED_G; Freerouting is not deterministic); a 10-pass run (`tools/route.sh 10`) routed everything: 0 unconnected, DRC accepted categories only, `check_nets` 0 failures.
 
 ## Notes
 
