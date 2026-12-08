@@ -1,9 +1,13 @@
-// Local copy of ceoloide/led_sk6812mini-e.js (MIT, (c) 2023 Marco Massarelli) for underglow. Changes:
-//  - the 3.6 x 3.1 mm Edge.Cuts window is removed: ceoloide cuts it in every mode (meant for per-key LEDs that sit in
-//    the PCB), but underglow LEDs shine away from the board and must not leave holes;
-//  - the front courtyard goes on F.CrtYd (ceoloide put both courtyards on B.CrtYd, KiCad flags that as malformed).
-// Use with reversible: true, reverse_mount: false, side: 'B'. Nets: P1 VCC, P2 data out, P3 GND, P4 data in
-// (all required, even the last LED's data out). Original header follows.
+// Local copy of ceoloide/led_sk6812mini-e.js (MIT, (c) 2023 Marco Massarelli) for underglow. Only change: the front
+// courtyard goes on F.CrtYd (ceoloide put both courtyards on B.CrtYd, KiCad flags that as malformed).
+// The 3.6 x 3.1 mm Edge.Cuts window is KEPT and required: the SK6812MINI-E leads leave the body halfway up
+// (0.84 mm lens/cup part on one side of the lead plane, 0.92 mm back part on the other, datasheet rev 04 p.4), so the
+// part only sits on the pads with one half in a PCB hole. Underglow = reverse mount (reverse_mount: true): LED on the
+// key-side face of each half (F on the left half, B on the right half), lens down through the hole.
+// Use with reversible: true, reverse_mount: true, side: 'B'. Nets: P1 VCC, P2 data out, P3 GND, P4 data in
+// (all required, even the last LED's data out). Second change: pads start 0.5 mm from the cutout (inner edge 2.31 mm
+// instead of 2.01, outer edge unchanged at 3.4) to meet the board edge-clearance rule; 0.63 mm of each 1.3 mm lead still lands on copper.
+// Original header follows.
 //
 // Copyright (c) 2023 Marco Massarelli
 //
@@ -101,9 +105,9 @@ module.exports = {
     P4: undefined,
   },
   body: p => {
-    // Keep the outer copper edges at +/-3.4 mm and leave 0.21 mm to the cutout.
-    const pad_center_x = 2.705;
-    const pad_width = 1.39;
+    // Outer copper edges at +/-3.4 mm, inner edges 0.51 mm from the cutout (ceoloide: 0.21 mm, fails the 0.5 mm edge rule).
+    const pad_center_x = 2.855;
+    const pad_width = 1.09;
     const standard_opening = `
   (footprint "ceoloide:led_SK6812mini-e (${p.reverse_mount ? "per-key" : "underglow"}${p.reversible ? ", reversible" : "single-side"})" 
     (layer "${p.side}.Cu")
@@ -175,6 +179,7 @@ module.exports = {
     (pad "4" smd rect (at ${-pad_center_x} -0.7 ${p.r}) (size ${pad_width} 1) (layers "B.Cu" "B.Paste" "B.Mask") ${p.P4.str})
     `
     const standard_closing = `
+    (fp_rect (start -1.8 -1.55) (end 1.8 1.55) (layer "Edge.Cuts") (stroke (width 0.12) (type solid)) (fill none))
   )
     `
 

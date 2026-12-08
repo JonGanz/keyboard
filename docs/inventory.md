@@ -36,7 +36,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Encoder knob | fits EC11 shaft (6 mm D or knurled), height <= 30 mm | 1 | 2 | optional (wired) | to buy | decision 17 study |
 | OLED | I2C on D0/D1, left half, Pro Micro only | 1 | 1 | optional (wired) | TBD | pin map shared pins; no footprint decided |
 | **Optional** | | | | | | |
-| Underglow LED | SK6812MINI-E, SMD, case-floor face | 5 (proposal, user to confirm) | 12 | optional | to buy | decision 4b; `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
+| Underglow LED | SK6812MINI-E (reverse mount, 3.6 x 3.1 mm PCB cutout each), SMD, key-side face, lens down | 5 (proposal, user to confirm) | 12 | optional | to buy | decision 4b; `docs/img/underglow.png`, count adjustable in `ergogen/config.yaml` (ctrl_ug_N) |
 | Underglow cap | none | 0 | 0 | optional | n/a | the footprint has no decoupling pads |
 | **Mechanical / case** | | | | | | |
 | M2 screw | length TBD (case + PCB stack) | 7 | 16 | all | to buy | 7 pinned holes per half |
@@ -70,7 +70,7 @@ Not parts of the keyboard; reused across builds. Status: owned / to buy / check 
 
 ## Open questions
 
-- Underglow: LED count and positions proposed (5, all along the south side, nothing else fits between the keys); user to confirm. Current: SK6812MINI-E on the nice!nano VCC (3.3 V, ext-power switched) draws up to ~60 mA each at full white; limit brightness in firmware.
+- Underglow: LED count and positions proposed (5, all along the south side, nothing else fits between the keys); user to confirm. Supply: SK6812MINI-E VDD min 3.7 V (datasheet rev 04 s.8; IC parameters at 4.5-5.5 V, data high 0.7xVDD), so 3.3 V VCC of the nice!nano is out of spec (blue dim/unreliable, data level marginal); Pro Micro 5 V is fine (some clones put 3.3 V on VCC). Options: accept, or power from a higher rail (user to decide). Up to ~60 mA each at full white; limit brightness in firmware. Mounting: reverse mount, 3.6 x 3.1 mm cutout each, body ~0.92 mm above the PCB, no plate pocket needed. RGB LED 3 mm pitch: no real datasheet found; 1.7 mm is a compromise (2.54 mm on some, ~1.3 mm on 5 mm parts), set `pitch` once the part is chosen.
 - LED resistor values: no values documented; common cathode chosen; need the RGB LED part (Vf per colour, 3.3 V rail, typically R about 2 V, G/B about 3 V, so G and B need much smaller resistors than R) and its lead pitch.
 - PTC fuse exact part and hold current (~200 mA, decision 2c).
 - Case hardware: M2 screw length, insert vs standoff, bumper size (phase 5, case not designed).
