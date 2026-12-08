@@ -1,0 +1,20 @@
+# Base halves
+config SHIELD_JONG_LEFT
+	def_bool $(shields_list_contains,jong_left)
+
+config SHIELD_JONG_RIGHT
+	def_bool $(shields_list_contains,jong_right)
+
+# Optional EC11 encoder (shares the status LED pins LED_R / LED_G; do not combine with jong_led_*)
+config SHIELD_JONG_ENCODER_LEFT
+	def_bool $(shields_list_contains,jong_encoder_left)
+
+config SHIELD_JONG_ENCODER_RIGHT
+	def_bool $(shields_list_contains,jong_encoder_right)
+
+# Optional status RGB LED on 3 GPIO (zmk-rgbled-widget)
+config SHIELD_JONG_LED_LEFT
+	def_bool $(shields_list_contains,jong_led_left)
+
+config SHIELD_JONG_LED_RIGHT
+	def_bool $(shields_list_contains,jong_led_right)

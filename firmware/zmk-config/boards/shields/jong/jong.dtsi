@@ -1,0 +1,23 @@
+/*
+ * jong: 5 rows x 7 columns per half, col2row, one diode per key (layout/pin_map.yaml).
+ * Matrix columns COL1..COL7 = matrix columns 0..6 of a half; the right overlay sets col-offset = <7>.
+ * GPIO lists live in jong_left.overlay / jong_right.overlay (the reversible board swaps pins per half).
+ * Physical layout and matrix transform are generated: jong-layout.dtsi (tools/gen_zmk_layout.py).
+ */
+
+#include <zephyr/dt-bindings/gpio/gpio.h>
+
+/ {
+    chosen {
+        zmk,kscan = &kscan0;
+        zmk,physical-layout = &physical_layout0;
+    };
+
+    kscan0: kscan {
+        compatible = "zmk,kscan-gpio-matrix";
+        diode-direction = "col2row";
+        wakeup-source;
+    };
+};
+
+#include "jong-layout.dtsi"

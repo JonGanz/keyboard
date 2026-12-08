@@ -1,0 +1,35 @@
+# board names: Zephyr hardware model v2 (ZMK v0.3). Studio is on the central (left) half only.
+---
+include:
+  # Wireless, nice!nano v2, no options
+  - board: nice_nano//zmk
+    shield: jong_left
+    snippet: studio-rpc-usb-uart
+    cmake-args: -DCONFIG_ZMK_STUDIO=y
+  - board: nice_nano//zmk
+    shield: jong_right
+
+  # Wireless with the status RGB LED (3 GPIO); rgbled_adapter is NOT used, the shield defines the aliases
+  # (TODO: check the widget README for the current usage)
+  - board: nice_nano//zmk
+    shield: jong_left jong_led_left
+    snippet: studio-rpc-usb-uart
+    cmake-args: -DCONFIG_ZMK_STUDIO=y
+    artifact-name: jong_left_led
+  - board: nice_nano//zmk
+    shield: jong_right jong_led_right
+    artifact-name: jong_right_led
+
+  # With EC11 encoder (cannot share the LED pins; also set JONG_ENCODER to 1 in config/jong.keymap)
+  # - board: nice_nano//zmk
+  #   shield: jong_left jong_encoder_left
+  #   snippet: studio-rpc-usb-uart
+  #   cmake-args: -DCONFIG_ZMK_STUDIO=y
+  #   artifact-name: jong_left_encoder
+  # - board: nice_nano//zmk
+  #   shield: jong_right jong_encoder_right
+  #   artifact-name: jong_right_encoder
+
+  # Settings reset (nice!nano)
+  - board: nice_nano//zmk
+    shield: settings_reset
