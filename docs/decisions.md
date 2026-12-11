@@ -153,3 +153,4 @@ LED power: SK6812MINI-E draws current even when dark; underglow LEDs go on the n
 - Case priority (2026-12-11): the low-profile wireless case continues ahead of the MX case. Case is flat, no built-in tenting (external stand via magnets + alignment pins), printed M2 bosses, no inserts.
 - M2 screws (2026-12-10): computed length 11.5 mm for all 7 holes (plate 0.6 + floor 6.3 + PCB 1.6 + boss 3.0); M2 x 12 pan head recommended. User ordered several M2 sizes.
 - Orders (2026-12-11): user ordered all the items sourced so far; the PCB is on its way. On arrival the wired variant is validated on a single side with a minimal soldering test (`docs/bringup.md`).
+- Bring-up plan (2026-12-11): `docs/bringup.md`, left half wired variant, 7-key minimal matrix (S4, S7, S10, S13, S29, S21, S26), stages A-D. Unverified: hotswap socket face, Pro Micro clone silkscreen names, MCU1 jumper pad locations. Missing: QMK keyboard definition or matrix-scan sketch for the Pro Micro.
