@@ -63,7 +63,7 @@ def check_openings(p, board, geo, shell, ops):
     mx, my = board.points["ctrl_mcu"]
     usb = by_name["usb"]
     usb_w, usb_h, plug_w, plug_h = casemod.USB[p["controller"]]
-    header = casemod.FEMALE_SOCKET if p["mcu_socketed"] else casemod.HEADER_PLASTIC
+    header = casemod.mcu_header(p)
     conn_z = (geo["pcb_top"] + header - usb_h, geo["pcb_top"] + header)
     xy, (z0, z1) = extent(usb)
     note(conn_z[0] >= geo["pcb_top"], f"USB receptacle underside z {conn_z[0]:.2f} vs PCB top {geo['pcb_top']:.2f}: module turned over on {header:.2f} mm header plastic, receptacle {usb_h} mm tall (assumed) hangs {geo['pcb_top'] - conn_z[0]:.2f} mm into the PCB (board question, not a case fault)")
@@ -131,7 +131,7 @@ def check_xy(p, board, geo, margin):
 
 def floor_solids(p, board, geo):
     """Floor-side bodies (model frame) with assumed heights: [(name, polygon in KiCad frame, height below PCB)]."""
-    fh = casemod.FLOOR_HEIGHTS
+    fh = casemod.floor_heights(p)
     out = []
 
     def pad_box(refs, prefix=False):
@@ -205,6 +205,7 @@ def check_screw_posts(p, board, geo, margin):
 
 
 def check_solids(p, board, geo, bare, margin):
+    zm = min(margin, p["floor_clear"], p["top_clear"])  # vertical clearance the model was built with
     zt = geo["pcb_top"]
     heights = casemod.top_heights(p)
     names = ["ctrl_mcu", "ctrl_reset"]
@@ -224,7 +225,7 @@ def check_solids(p, board, geo, bare, margin):
     solids.append(("power lever", box(px, py - lever_half, edge - 1.0 + casemod.LEVER_LEN, py + lever_half), zt + casemod.LEVER_Z - casemod.LEVER_H / 2, zt + casemod.LEVER_Z + casemod.LEVER_H / 2))
     mx, my = board.points["ctrl_mcu"]
     usb_w, usb_h, _, _ = casemod.USB[p["controller"]]
-    header = casemod.FEMALE_SOCKET if p["mcu_socketed"] else casemod.HEADER_PLASTIC
+    header = casemod.mcu_header(p)
     north_module = my - 33.3 / 2
     solids.append(("usb receptacle", box(mx - usb_w / 2, north_module - casemod.USB_OVERHANG, mx + usb_w / 2, north_module + 7.0), zt + header - usb_h, zt + header))
     if p["trrs"]:
@@ -237,12 +238,12 @@ def check_solids(p, board, geo, bare, margin):
         w, hh, t = p["battery_dims"]
         cx, cy = board.points["ctrl_battery"]
         z0 = -geo["floor_depth"]
-        solids.append(("LiPo", box(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2), z0 + margin, z0 + t + p["battery_swell"]))  # rests on the floor
+        solids.append(("LiPo", box(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2), z0 + zm, z0 + t + p["battery_swell"]))  # rests on the floor
     shell, bottom = bare["top"], bare["bottom"]
     bad = []
     worst = 9e9
     for name, poly, z0, z1 in solids:
-        grown = casemod.prism(casemod.flip(poly.buffer(margin - 0.001, join_style="mitre")), z0 - margin + 0.001, z1 + margin - 0.001)
+        grown = casemod.prism(casemod.flip(poly.buffer(margin - 0.001, join_style="mitre")), z0 - zm + 0.001, z1 + zm - 0.001)
         vol = (grown ^ shell).volume() + (grown ^ bottom).volume()
         if vol > 1e-6:
             bad.append(f"{name} ({vol:.2f} mm3)")

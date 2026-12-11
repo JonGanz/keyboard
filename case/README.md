@@ -26,7 +26,17 @@ Top shell upside down (plate face on the bed), bottom plate flat. PETG or ASA, 0
 
 Plate thickness 1.3 (research: 1.2-1.5), PCB-to-plate 2.2, USB receptacle / plug overmold sizes, TRRS opening 8 x 7 and bore height, heights of PTC (8), resistors, LED, reset, EC11, Choc socket (2.0), JST (6.0), header stack, module thickness; LiPo lead side east (`battery_lead_side`); M2 insert bore 3.0. Verified by `tools/case_check.py`: pads / drills / bodies inside the cavity with at least 0.5 mm, part bodies grown by 0.5 mm clear of both printed parts (volume 0), hole alignment sliced from the meshes (0.000 mm), opening centres against the connectors. The check proves the model is consistent with the board; it does not prove the assumed heights.
 
-## Tenting options (open)
+## Low-profile wireless case (2026-12-10 scope)
+
+Scope: wireless Choc left/right only, as thin and flat as possible, no encoder, no built-in tenting, printed M2 bosses, no inserts. Defaults are the thin set: `bottom_t` 2.0, `floor_clear` / `top_clear` 0.3, `roof_t` 1.2, `battery_swell` 0.3, status LED off. Result: 13.4 mm over the keys (floor depth 6.3), 16.5 mm over the controller bump; `--jst direct` 13.2 / 16.3. The LiPo stack (diode 2.5 + cell 3.0 + 0.3 swell) is the floor; the JST (6.0) is only 0.2 mm above it, so wiring direct saves little. A thinner case needs a thinner cell.
+
+Space and stiffness options (all `--name value`): `jst right_angle|direct`, `mcu_header_h` (module height over the PCB; below about 3.3 mm the USB receptacle needs a PCB cutout, so 2.54 stays), `mcu_socketed`, `plate_t`, `plate_gap`, `bottom_t`, `wall`, `plate_ribs` (ribs under the plate in the webs between key cutouts, rib_gap 0.2 over the PCB: stiffer plate at zero thickness), `foam`.
+
+External mounting, no screws: `mount magnet` puts `mount_count` (4) pockets for 5 x 1.5 mm disc magnets (glued in, open to the outer face, 0.5 mm skin) and a 2 mm alignment-pin hole 5.5 mm beside each, placed clear of the screw counterbores. The stand carries the matching magnets and pins. `mount none` removes them.
+
+Checks: `tools/case_check.py` 0 failures (vertical margin follows `floor_clear` / `top_clear`). Environment: manifold3d must be below 4 (`pip install "manifold3d<3.1"`); previews use `--no-sandbox` for headless Chromium.
+
+## Tenting options (superseded: tenting is external, see above)
 
 1. Magnets + wedges: magnet pockets in the bottom plate (6 x 2 mm needs a locally thicker plate, 2.4 -> about 3.5), wedge angle free; case stays flat, no cavity change; wedge height at 151 mm width = 26 mm per 10 degrees.
 2. 1/4"-20 insert for a tripod: one boss of 8-10 mm depth under the centre (below the battery frame or south thumb area), floor depth unchanged but the boss must avoid the LiPo rib frame and diodes; local outer pad on the bottom plate.
