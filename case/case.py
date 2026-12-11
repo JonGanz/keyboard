@@ -28,14 +28,18 @@ from footprint_print_stl import cross_section, write_stl  # noqa: E402
 PARAMS = {
     # --- build variant
     "controller": "nice_nano",     # nice_nano (USB-C) | pro_micro (micro-USB)
-    "mcu_socketed": False,         # False: module on 2.54 mm male header plastic; True: female socket (8.5 mm)
+    "mcu_socketed": False,         # False: module on male header plastic (mcu_header_h); True: female socket (8.5 mm)
+    "mcu_header_h": 2.54,          # module underside above the PCB top when not socketed. Space saver: lower pins / solder direct (the USB
+                                   # receptacle hangs below the module, so below about 3.3 mm it needs a PCB cutout the board does not have)
+    "jst": "right_angle",          # right_angle: S2B-PH-K side entry (jst_h tall) | direct: battery leads soldered into the JST holes (jst_direct_h)
+    "jst_h": 6.0, "jst_direct_h": 1.5,
     "switch": "choc",              # choc only; mx = phase 7 (not implemented)
     "trrs": False,                 # wired builds: TRRS jack opening, PTC + serial resistor in the bump
     "encoder": False,              # wired builds: EC11 knob opening at ctrl_encoder, T5 plate cutout dropped (decision 18)
     "underglow": False,            # wired Pro Micro only (decisions 25/30/32): lens clearance on the floor side
     "strip_header": False,         # wired build: JUG1 strip header, needs 8.5 mm on the floor side
     "battery": None,               # None = on for nice_nano, off for pro_micro (LiPo pocket + JST clearance)
-    "status_led": None,            # None = on for wireless (not trrs): LED1 + resistors sit in the bump
+    "status_led": False,           # skipped 2026-12-10; True = LED1 + resistors sit in the bump
     # --- shell
     "wall": 2.5,                   # wall thickness (research: 2.5 mm)
     "gap": 0.6,                    # PCB edge to cavity wall (check wants >= 0.5)
@@ -43,13 +47,15 @@ PARAMS = {
     "plate_gap": 2.2,              # PCB top to plate underside (assumed 2.2: socket/stem seat, docs/plan.md phase 3 "Choc ~2.2 mm")
     "cut": 13.8,                   # Choc v1 plate cutout (13.8 square, Kailh drawing)
     "cut_comp": 0.0,               # added to the cutout for printing tolerance; tune with the fit test
-    "roof_t": 1.5,                 # roof thickness of the raised bump over tall parts
+    "roof_t": 1.2,                 # roof thickness of the raised bump over tall parts
     "skirt": 1.5,                  # bump wall thickness
-    "top_clear": 0.5,              # tallest top-face part to bump ceiling
-    "floor_clear": 0.5,            # tallest floor-side part to bottom plate
+    "top_clear": 0.3,              # tallest top-face part to bump ceiling
+    "floor_clear": 0.3,            # tallest floor-side part to bottom plate
+    "plate_ribs": True,            # stiffness at no thickness cost: ribs under the plate in the webs between the key cutouts, stopping rib_gap above the PCB
+    "rib_gap": 0.2, "rib_clear": 0.5,   # rib to PCB top face; rib to key cutout edge
     "foam": 0.0,                   # extra depth for 1-2 mm foam under the PCB (research); 0 = none, adds to floor depth
     # --- bottom plate
-    "bottom_t": 2.4,
+    "bottom_t": 2.0,
     "lip_w": 1.2, "lip_h": 1.2, "lip_tol": 0.25,   # locating lip that drops inside the cavity wall
     "fastener": "boss",            # boss: M2 self-tapping into printed boss | insert: M2 heat-set insert in the boss
     "boss_d": 3.6,                 # top boss OD; limited by the 2.0 mm hole keep-out radius of the PCB
@@ -60,7 +66,7 @@ PARAMS = {
     "screw_d": 2.4, "head_d": 4.2, "head_h": 1.4,  # clearance hole and counterbore for an M2 pan head
     # --- battery pocket (decision 3a)
     "battery_dims": (59.0, 37.0, 3.0),  # 303759 LiPo: along x, along y, thickness
-    "battery_swell": 0.5,          # allowance over the 3.0 mm cell
+    "battery_swell": 0.3,          # allowance over the 3.0 mm cell
     "battery_rib_h": 2.0, "battery_rib_w": 1.2, "battery_gap": 0.5,
     "battery_lead_side": "east",   # cell end the leads leave (ASSUMED, unknown): cable gap in the rib frame
     "battery_cable_w": 8.0,
@@ -73,8 +79,13 @@ PARAMS = {
     "power_notch_depth": 0.5,      # outer face notch around the lever (decision 19)
     "power_wall_extra": 0.5,       # wall 0.5 mm thicker at the lever (decision 19)
     "encoder_bore_d": 9.0,         # EC11 M7 bushing, clearance
-    # --- tenting hook (decision 10 OPEN: no mechanism chosen)
-    "tent": "none",                # none only; see tent_hook() and README for the options
+    # --- external mounting (decision 2026-12-10): no screws; the case only carries glued-in magnets and alignment pin holes
+    "mount": "magnet",             # magnet | none: pockets on the outer face of the bottom plate for an external tenting stand
+    "mount_count": 4.0,            # spots, spread over the board
+    "magnet_d": 5.0, "magnet_h": 1.5, "magnet_tol": 0.15,   # disc magnet 5 x 1.5; pocket = d + tol, open to the outside, glue in
+    "pin_d": 2.0, "pin_depth": 1.0, "pin_offset": 5.5,      # alignment pin hole beside each magnet (pin sticks out of the stand)
+    "mount_min_skin": 0.4,         # plate left above the deepest pocket
+    "tent": "none",                # none only: tenting is external
     # --- fit-test window (KiCad frame x0, y0, x1, y1): controller north edge + east strip
     "fit_window": (100.0, -78.0, 142.0, -39.0),
 }
@@ -115,6 +126,18 @@ FLOOR_HEIGHTS = {
 PCB_T = 1.6
 
 
+def mcu_header(p):
+    return FEMALE_SOCKET if p["mcu_socketed"] else p["mcu_header_h"]
+
+
+def floor_heights(p):
+    """FLOOR_HEIGHTS with the JST entry following the jst option."""
+    fh = dict(FLOOR_HEIGHTS)
+    fh["jst"] = ((p["jst_h"], "assumed, S2B-PH-K side entry connector") if p["jst"] == "right_angle"
+                 else (p["jst_direct_h"], "assumed, leads soldered into the JST holes, joint + wire bend"))
+    return fh
+
+
 def battery_frame(p, board, floor_z):
     """Ribs around the LiPo on the bottom plate, with a gap on the lead side (cable channel towards JST1)."""
     if not p["battery"]:
@@ -153,6 +176,11 @@ def bottom_plate(p, board, geo):
         parts.append(cylinder(x, -y, p["standoff_d"] / 2, floor_z, 0.0))
         cuts.append(cylinder(x, -y, p["screw_d"] / 2, floor_z - p["bottom_t"] - 0.1, 0.1))
         cuts.append(cylinder(x, -y, p["head_d"] / 2, floor_z - p["bottom_t"] - 0.1, floor_z - p["bottom_t"] + p["head_h"]))
+    if p["mount"] == "magnet":
+        face = floor_z - p["bottom_t"]
+        for x, y in mount_spots(p, board, geo):
+            cuts.append(cylinder(x, -y, p["magnet_d"] / 2 + p["magnet_tol"], face - 0.1, face + p["magnet_h"]))
+            cuts.append(cylinder(x + p["pin_offset"], -y, p["pin_d"] / 2 + 0.1, face - 0.1, face + p["pin_depth"]))
     frame = battery_frame(p, board, floor_z)
     if frame is not None:
         parts.append(frame)
@@ -214,18 +242,23 @@ def levels(p, board):
     if p["fastener"] not in ("boss", "insert"):
         raise SystemExit("fastener must be boss or insert")
     if p["tent"] != "none":
-        raise SystemExit("tent: no mechanism chosen yet (decision 10 open); only 'none'")
+        raise SystemExit("tent: tenting is external (magnets + pins on the bottom plate, mount=magnet); only 'none'")
+    if p["jst"] not in ("right_angle", "direct") or p["mount"] not in ("magnet", "none"):
+        raise SystemExit("jst must be right_angle|direct, mount magnet|none")
+    if p["mount"] == "magnet" and p["bottom_t"] - max(p["magnet_h"], p["pin_depth"]) < p["mount_min_skin"]:
+        raise SystemExit(f"bottom_t {p['bottom_t']} leaves under {p['mount_min_skin']} mm over the magnet pockets: thicker plate, thinner magnet, or mount none")
     geo = {"pcb_top": PCB_T}
-    floor_parts = [FLOOR_HEIGHTS["socket_choc"][0], FLOOR_HEIGHTS["diode"][0], FLOOR_HEIGHTS["tails"][0]]
+    fh = floor_heights(p)
+    floor_parts = [fh["socket_choc"][0], fh["diode"][0], fh["tails"][0]]
     if p["underglow"]:
-        floor_parts.append(FLOOR_HEIGHTS["underglow"][0])
+        floor_parts.append(fh["underglow"][0])
     if p["encoder"]:
-        floor_parts.append(FLOOR_HEIGHTS["encoder_tails"][0])
+        floor_parts.append(fh["encoder_tails"][0])
     if p["battery"]:
-        floor_parts.append(FLOOR_HEIGHTS["jst"][0])
+        floor_parts.append(fh["jst"][0])
     if p["strip_header"]:
-        floor_parts.append(FLOOR_HEIGHTS["strip_header"][0])
-    under_battery = max(FLOOR_HEIGHTS[k][0] for k in ("socket_choc", "diode", "tails")) + p["battery_dims"][2] + p["battery_swell"]
+        floor_parts.append(fh["strip_header"][0])
+    under_battery = max(fh[k][0] for k in ("socket_choc", "diode", "tails")) + p["battery_dims"][2] + p["battery_swell"]
     deepest = max(floor_parts + ([under_battery] if p["battery"] else []))
     geo["floor_parts"] = deepest
     geo["floor_depth"] = deepest + p["floor_clear"] + p["foam"]
@@ -276,7 +309,7 @@ def openings(p, board, geo):
     north = -board.bounds()[1]  # model y of the PCB north edge
     wall_out = north + p["gap"] + p["wall"]
     usb_w, usb_h, plug_w, plug_h = USB[p["controller"]]
-    header = FEMALE_SOCKET if p["mcu_socketed"] else HEADER_PLASTIC
+    header = mcu_header(p)
     usb_z = zt + header - usb_h / 2  # module is turned over: receptacle hangs below the module underside
     depth = wall_out + 1.0 - (north - 2.0)
     out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"]))
@@ -361,7 +394,7 @@ def tent_hook(p, top, bottom, geo):
 
 def top_heights(p):
     """Top-face part heights above the PCB top face, per ctrl_* name."""
-    header = FEMALE_SOCKET if p["mcu_socketed"] else HEADER_PLASTIC
+    header = mcu_header(p)
     heights = {k: v[0] for k, v in TOP_HEIGHTS.items() if v}
     heights["ctrl_mcu"] = header + MODULE_T + MODULE_TIPS
     return heights
@@ -381,6 +414,8 @@ def top_shell(p, board, geo):
     body = body + wall_bulge + prism(bump_outer, geo["plate_top"] - 0.01, geo["bump_top"])
     void = prism(cavity, floor_z - 0.01, geo["plate_bottom"]) + prism(bump_inner, geo["plate_bottom"] - 0.01, geo["bump_top"] - p["roof_t"])
     shell = body - void
+    if p["plate_ribs"]:
+        shell = shell + plate_ribs(p, board, geo)
     bosses, pilot = boss_solid(p, board, geo)
     shell = (shell + bosses) - pilot
     cutouts = []
@@ -394,6 +429,44 @@ def top_shell(p, board, geo):
     for o in ops:
         shell = shell - m3d.Manifold.cube(o["size"], True).translate(o["centre"])
     return shell, ops
+
+
+def plate_ribs(p, board, geo):
+    """Ribs on the plate underside in the webs between the key cutouts; no thickness cost, stop rib_gap above the PCB.
+    Kept out of the raised bump (tall parts) and rib_clear away from every cutout (switch body)."""
+    cut = unary_union([boardmod.rotate_square(x, y, a, (p["cut"] + p["cut_comp"]) / 2 + p["rib_clear"]) for ref, (x, y, a) in board.keys.items()
+                       if not (p["encoder"] and ref == boardmod.T5_REF)])
+    area = geo["cavity"].difference(cut).difference(geo["bump_geom"].buffer(1.0))
+    area = area.buffer(-0.6, join_style="mitre").buffer(0.6, join_style="mitre")  # drop slivers under 1.2 mm
+    z0 = geo["pcb_top"] + p["rib_gap"]
+    return prism(flip(area), z0, geo["plate_bottom"] + 0.01)
+
+
+def mount_spots(p, board, geo):
+    """(x, y) KiCad frame of the magnet centres: nearest valid grid point to four spread targets, clear of the screw counterbores."""
+    n = int(p["mount_count"])
+    x0, y0, x1, y1 = board.outline.bounds
+    targets = [(x0 + fx * (x1 - x0), y0 + fy * (y1 - y0)) for fx, fy in ((0.2, 0.25), (0.8, 0.25), (0.2, 0.8), (0.8, 0.8), (0.5, 0.5), (0.5, 0.15))][:n]
+    holes = [Point(x, y).buffer(p["head_d"] / 2 + 1.5) for x, y, _ in board.holes.values()]
+    r = p["magnet_d"] / 2 + p["magnet_tol"]
+    inner = geo["cavity"].buffer(-(r + 3.0))
+    spots = []
+    for tx, ty in targets:
+        best = None
+        for i in range(-12, 13):
+            for j in range(-12, 13):
+                c = (tx + i * 2.0, ty + j * 2.0)
+                cluster = unary_union([Point(*c).buffer(r), Point(c[0] + p["pin_offset"], c[1]).buffer(p["pin_d"] / 2 + 0.1)])
+                if not inner.contains(Point(*c)) or not inner.buffer(-p["pin_d"]).contains(Point(c[0] + p["pin_offset"], c[1])):
+                    continue
+                if any(h.intersects(cluster) for h in holes) or any(Point(*c).distance(Point(*s)) < 14 for s in spots):
+                    continue
+                d = math.hypot(c[0] - tx, c[1] - ty)
+                if best is None or d < best[0]:
+                    best = (d, c)
+        if best:
+            spots.append(best[1])
+    return spots
 
 
 def union(parts):

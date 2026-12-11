@@ -80,7 +80,7 @@ def svg_panel(items, azimuth, elevation, title):
 
 
 def write_png(svg_path, png_path, width, height):
-    subprocess.run([chromium(), f"--screenshot={png_path}", f"--window-size={int(width)},{int(height)}", "--hide-scrollbars",
+    subprocess.run([chromium(), f"--screenshot={png_path}", f"--window-size={int(width)},{int(height)}", "--hide-scrollbars", "--no-sandbox",
                     "--default-background-color=FFFFFFFF", "file://" + os.path.abspath(svg_path)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
