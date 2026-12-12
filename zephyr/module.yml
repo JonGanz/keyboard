@@ -1,0 +1,5 @@
+# Lets the stock ZMK GitHub workflow find the shields: it adds the repo root as a Zephyr module when this file exists.
+# The ZMK config itself lives in firmware/zmk-config (see .github/workflows/zmk.yml).
+build:
+  settings:
+    board_root: firmware/zmk-config

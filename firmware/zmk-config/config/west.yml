@@ -7,10 +7,10 @@ manifest:
   projects:
     - name: zmk
       remote: zmkfirmware
-      revision: v0.3  # research: latest release 0.3.0 (Zephyr 4.1); not build-tested
+      revision: v0.3  # ZMK v0.3 = Zephyr 3.5, board nice_nano_v2; built in Docker 2026-12-12
       import: app/west.yml
     - name: zmk-rgbled-widget
       remote: caksoylar
-      revision: main  # TODO: pin to a commit (research: main e6b4677, 2026-07-09)
+      revision: 8756cb7b8114069fa3c25c6f6c990f24988fceff  # tag v0.3 (main needs a newer ZMK: fails to build on v0.3)
   self:
     path: config

@@ -1,0 +1,14 @@
+name: ZMK firmware
+on:
+  push:
+    paths: ["firmware/zmk-config/**", "zephyr/**", ".github/workflows/zmk.yml"]
+  pull_request:
+    paths: ["firmware/zmk-config/**", "zephyr/**", ".github/workflows/zmk.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: zmkfirmware/zmk/.github/workflows/build-user-config.yml@v0.3
+    with:
+      build_matrix_path: firmware/zmk-config/build.yaml
+      config_path: firmware/zmk-config/config

@@ -20,7 +20,7 @@ Goal: wireless split keyboard matching the key layout of `original.svg` (31 keys
 - `docs/bringup.md`: minimal soldering test plan for the first-article board (wired, one side)
 - `docs/shopping-list.md`: electronics order list for one left + one right board (wireless Choc assumed)
 - `docs/inventory.md`: purchase/inventory tracker for both halves
-- `firmware/qmk/`: QMK bring-up firmware for the wired test (`tools/gen_qmk_bringup.py`)
+- `firmware/qmk/`: QMK bring-up firmware for the wired test; `firmware/zmk-config/`: ZMK (wireless). Both builds are local in Docker (`build.sh` in each) and generated pieces come from `tools/gen_firmware.py`
 - `docs/keymap/`: current QMK keymap (`keymap.yaml`, tool-neutral) + layer images; regenerate with `tools/qmk_keymap/render.sh`
 
 ## Run
@@ -36,6 +36,7 @@ npx ergogen ergogen -o build/main -d --clean
 .venv/bin/python tools/pcb_clearance_check.py build/main/pcbs/main.kicad_pcb
 .venv/bin/python tools/check_nets.py build/main/pcbs/main.kicad_pcb   # nets vs layout/pin_map.yaml, both halves, polarity
 .venv/bin/python tools/underglow_positions.py build/main/points/points.yaml build/main/pcbs/main.kicad_pcb docs/img/underglow.svg --count 6   # underglow proposal (wired build) (then SVG to PNG)
+.venv/bin/python tools/gen_firmware.py   # ZMK overlays + layout, QMK bring-up keyboard, pin check
 kicad-cli pcb drc --severity-all -o build/main/drc.rpt build/main/pcbs/main.kicad_pcb
 tools/render_pcb.sh build/main/pcbs/main.kicad_pcb   # docs/img/pcb-front|back.svg/.png
 /usr/bin/python3 tools/check_fab_rules.py build/route/main-routed.kicad_pcb fab/main-routed-fab.zip   # slots, rings, silk minimums, drill counts, zip freshness

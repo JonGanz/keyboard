@@ -1,16 +1,16 @@
-# jong ZMK config (phase 6 scaffold, not build-tested)
+# jong ZMK config (builds in Docker, 2026-12-12; not flashed or tested on hardware)
 
-Split keyboard, reversible PCB, nice!nano v2 (nRF52840), left half = central. Standard zmk-config layout; push this
-directory as its own repo to build with GitHub Actions (`build.yaml`), or use `west` locally.
+Split keyboard, reversible PCB, nice!nano v2 (nRF52840), left half = central. Standard zmk-config layout, built from this subfolder by `.github/workflows/zmk.yml` (stock ZMK workflow with `config_path` /
+`build_matrix_path`; the repo-root `zephyr/module.yml` points `board_root` at this folder), or locally with `build.sh` (Docker).
 
 ## Layout
 
 | Path | Content |
 |---|---|
 | `boards/shields/jong/` | shield: `jong_left` / `jong_right` (matrix, GPIO per half), optional `jong_encoder_*`, `jong_led_*` |
-| `boards/shields/jong/jong-layout.dtsi` | GENERATED physical layout + matrix transform: `.venv/bin/python tools/gen_zmk_layout.py` (from `layout/keys_left.csv`) |
+| `boards/shields/jong/jong-layout.dtsi`, `jong_left.overlay`, `jong_right.overlay` | GENERATED (physical layout, transform, matrix GPIO): `.venv/bin/python tools/gen_firmware.py` (from `layout/keys_left.csv`, `layout/pin_map.yaml`) |
 | `config/jong.keymap` | keymap ported from `docs/keymap/keymap.yaml` (BASE, RAISE, LOWER, GAME) |
-| `config/jong.conf`, `config/west.yml`, `build.yaml` | shared Kconfig, manifest (ZMK v0.3 + zmk-rgbled-widget), build matrix |
+| `config/jong.conf`, `config/west.yml`, `build.yaml` | shared Kconfig, manifest (ZMK v0.3 = Zephyr 3.5, board `nice_nano_v2`; zmk-rgbled-widget pinned to its v0.3 tag), build matrix |
 
 Matrix: 5 rows (ROW1 number row ... ROW4 bottom, ROW5 thumbs) x 7 columns (COL1..COL7), col2row, diode per key. Thumbs T1..T5
 = ROW5 x COL3..COL7; the encoder push switch is T5. Right half: `col-offset = <7>`. Per-half GPIO lists follow
@@ -22,7 +22,8 @@ Matrix: 5 rows (ROW1 number row ... ROW4 bottom, ROW5 thumbs) x 7 columns (COL1.
   double-tap reset. First flash: `settings_reset` on both halves, then left and right firmware.
 - Variants: LED shields `jong_left jong_led_left` / `jong_right jong_led_right`; encoder shields are in `build.yaml`
   (commented) and also need `#define JONG_ENCODER 1` in `config/jong.keymap`. LED and encoder share LED_R / LED_G: pick one.
-- Checks without west (what was run): `.venv/bin/python tools/check_firmware_pins.py` (GPIOs vs `layout/pin_map.yaml` and
+- Local build: `firmware/zmk-config/build.sh "jong_left;jong_right"` -> `build/zmk/*.uf2` (Docker, ~8 GB of workspace). Built OK 2026-12-12: `jong_left` (with Studio), `jong_right`, both LED variants, `settings_reset`; the encoder variants are not built.
+- Checks without west: `.venv/bin/python tools/check_firmware_pins.py` (GPIOs vs `layout/pin_map.yaml` and
   `docs/pin-map.md`, transform vs CSV, keymap row counts).
 - Underglow (WS2812): not scaffolded. Decision 30/32: wired Pro Micro build only (5 V), never nice!nano (3.3 V). Pin D3
   (UNDERGLOW), 6 LEDs per half. An AVR Pro Micro cannot run ZMK, so a ZMK underglow build needs an RP2040-class Pro Micro
@@ -40,8 +41,7 @@ Matrix: 5 rows (ROW1 number row ... ROW4 bottom, ROW5 thumbs) x 7 columns (COL1.
 
 ## Assumptions
 
-- Hardware model v2 board name `nice_nano//zmk`, ZMK `v0.3`, `zmk,physical-layout` with `kscan`/`transform` properties and
-  `zmk,kscan` chosen: written from memory of the docs, not built.
+- ZMK `v0.3` (Zephyr 3.5, hardware model v1: board `nice_nano_v2`; `nice_nano//zmk` is the newer ZMK and does not exist here). It compiles; behaviour on hardware is untested.
 - Physical layout: 100 = 1 u (19.05 mm), rotation clockwise in centi-degrees, right half = mirror of the left, gap 1 u
   (`--gap`); affects only ZMK Studio's picture.
 - Raw `&gpioN M` references instead of `&pro_micro` labels (pin names in the comments match `docs/pin-map.md`).
