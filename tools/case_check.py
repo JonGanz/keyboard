@@ -236,9 +236,17 @@ def check_solids(p, board, geo, bare, margin):
         solids.append((name, poly, -h, 0.0))
     if p["battery"]:
         w, hh, t = p["battery_dims"]
-        cx, cy = board.points["ctrl_battery"]
+        cx, cy = casemod.battery_centre(p, board)
         z0 = -geo["floor_depth"]
         solids.append(("LiPo", box(cx - w / 2, cy - hh / 2, cx + w / 2, cy + hh / 2), z0 + zm, z0 + t + p["battery_swell"]))  # rests on the floor
+    if p["battery"]:
+        w, hh, _t = p["battery_dims"]
+        cx, cy = casemod.battery_centre(p, board)
+        pocket = box(cx - w / 2 - p["battery_gap"], cy - hh / 2 - p["battery_gap"], cx + w / 2 + p["battery_gap"], cy + hh / 2 + p["battery_gap"])
+        gaps = {ref: Point(x, y).distance(pocket) - p["standoff_d"] / 2 for ref, (x, y, _d) in board.holes.items()}
+        worst_ref = min(gaps, key=gaps.get)
+        check(gaps[worst_ref] >= 0.3 and board.outline.contains(pocket.buffer(p["battery_rib_w"], join_style="mitre")),
+              f"LiPo pocket {w} x {hh} clears standoffs (min {gaps[worst_ref]:.2f} mm at {worst_ref}) and stays inside the outline")
     shell, bottom = bare["top"], bare["bottom"]
     bad = []
     worst = 9e9

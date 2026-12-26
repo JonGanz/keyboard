@@ -160,3 +160,4 @@ LED power: SK6812MINI-E draws current even when dark; underglow LEDs go on the n
 - Measured part heights (2026-12-25): JST PH right-angle 4.8 mm (was 6.0 assumed), controller female headers 4.5 mm (was 8.5 assumed); user owns round female headers for nice!nano and Pro Micro.
 - Controller mounting in the case (2026-12-25): socketed is the default for both variants (`mcu_socketed` true, `mcu_socket_h` 4.5); `mcu_header_h` 2.54 stays as the solder-direct option. Result: floor depth 6.5 (LiPo stack, cell measured 3.4 mm 2026-12-26, not the JST), 13.6 mm over the keys, 18.7 over the bump, M2 screw about 11.7 (wired: 8.8, 15.9 / 21.9, 14.0). case_check 0 failures.
 - Battery thickness measured 3.4 mm (spec said 3.0) → `battery_dims` 3.4 (2026-12-26).
+- Battery measured 65.5 x 37.4 x 3.4 mm → `battery_dims`; pocket shifted 2.6 mm west (`battery_offset`) to clear MH5 standoff; new case_check test (2026-12-26).

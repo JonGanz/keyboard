@@ -22,7 +22,7 @@ Builds: all, wireless (nice!nano, ZMK), wired (Pro Micro, QMK), MX, Choc, option
 | Header, 1x12 female socket | 2.54 mm, low profile, 4.5 mm tall (measured 2026-12-25), round pins, on the PCB | 2 | 8 | all | to buy | socket the controller (decision 2026-12-09, pending confirm); controller uses its own male pins |
 | USB cable | USB-C (nice!nano) / per Pro Micro | 1 | 2 | all | owned (2026-12-09); confirm connector type | data cable; match Pro Micro connector |
 | **Wireless options** | | | | | | |
-| LiPo battery | 303759, 3.7 V 700 mAh, 3.4 mm thick measured (spec 3.0), 37 x 59 mm | 1 | 2 | wireless | owned | decision 3 |
+| LiPo battery | 303759, 3.7 V 700 mAh, 65.5 x 37.4 x 3.4 mm measured (spec 3.0 x 37 x 59) | 1 | 2 | wireless | owned | decision 3 |
 | JST-PH connector | S2B-PH-K THT, 2 pin, right-angle chosen (2026-12-09; footprint change pending); body height 4.8 mm measured (2026-12-25) | 1 | 3 | wireless | to buy (candidate: 10-pack socket+plug, $3.28 CAD) | `ceoloide/battery_connector_jst_ph_2` (reversible, 2 jumper pairs); seen from the body: -1 mm GND, +1 mm BAT_P; check polarity vs LiPo lead |
 | Battery solder jumper | PCB pads, no part (`local/solder_jumper`, JP1) | 1 | n/a | wireless | n/a | decision 3b; bridge for nice!nano only; leave open on Pro Micro |
 | RGB status LED (skipped 2026-12-10; optional) | 3 mm RGB, 4-pin THT, **common cathode**, leads R / common (longest) / G / B | 1 | 3 | optional (wireless) | to buy | decision 4a; footprint `local/led_rgb_3mm_tht`, lead pitch 1.7 mm (parameter, check the part; leads bend); turn 180° on the right half |

@@ -66,7 +66,8 @@ PARAMS = {
     "standoff_d": 3.6,             # bottom plate standoff OD
     "screw_d": 2.4, "head_d": 4.2, "head_h": 1.4,  # clearance hole and counterbore for an M2 pan head
     # --- battery pocket (decision 3a)
-    "battery_dims": (59.0, 37.0, 3.4),  # LiPo: along x, along y, thickness (3.4 measured; 59x37 length/width still from 303759 spec)
+    "battery_dims": (65.5, 37.4, 3.4),  # LiPo measured: along x, along y, thickness
+    "battery_offset": (-2.6, 0.0), # shift of the LiPo pocket from ctrl_battery (x, y in board frame); keeps the 65.5 mm cell off the MH5 standoff
     "battery_swell": 0.3,          # allowance over the measured cell
     "battery_rib_h": 2.0, "battery_rib_w": 1.2, "battery_gap": 0.5,
     "battery_lead_side": "east",   # cell end the leads leave (ASSUMED, unknown): cable gap in the rib frame
@@ -138,12 +139,17 @@ def floor_heights(p):
     return fh
 
 
+def battery_centre(p, board):
+    cx, cy = board.points["ctrl_battery"]
+    return cx + p["battery_offset"][0], cy + p["battery_offset"][1]
+
+
 def battery_frame(p, board, floor_z):
     """Ribs around the LiPo on the bottom plate, with a gap on the lead side (cable channel towards JST1)."""
     if not p["battery"]:
         return None
     w, h, _ = p["battery_dims"]
-    cx, cy = board.points["ctrl_battery"]
+    cx, cy = battery_centre(p, board)
     inner = box(cx - w / 2 - p["battery_gap"], cy - h / 2 - p["battery_gap"], cx + w / 2 + p["battery_gap"], cy + h / 2 + p["battery_gap"])
     ribs = inner.buffer(p["battery_rib_w"], join_style="mitre").difference(inner)
     side = {"east": (1, 0), "west": (-1, 0)}.get(p["battery_lead_side"])
