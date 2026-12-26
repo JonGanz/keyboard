@@ -28,11 +28,12 @@ from footprint_print_stl import cross_section, write_stl  # noqa: E402
 PARAMS = {
     # --- build variant
     "controller": "nice_nano",     # nice_nano (USB-C) | pro_micro (micro-USB)
-    "mcu_socketed": False,         # False: module on male header plastic (mcu_header_h); True: female socket (8.5 mm)
+    "mcu_socketed": True,          # True: module plugs into round female headers (mcu_socket_h, measured); False: solder direct on male header plastic (mcu_header_h)
+    "mcu_socket_h": 4.5,           # female header height over the PCB top (measured 2026-12-25)
     "mcu_header_h": 2.54,          # module underside above the PCB top when not socketed. Space saver: lower pins / solder direct (the USB
                                    # receptacle hangs below the module, so below about 3.3 mm it needs a PCB cutout the board does not have)
     "jst": "right_angle",          # right_angle: S2B-PH-K side entry (jst_h tall) | direct: battery leads soldered into the JST holes (jst_direct_h)
-    "jst_h": 6.0, "jst_direct_h": 1.5,
+    "jst_h": 4.8, "jst_direct_h": 1.5,
     "switch": "choc",              # choc only; mx = phase 7 (not implemented)
     "trrs": False,                 # wired builds: TRRS jack opening, PTC + serial resistor in the bump
     "encoder": False,              # wired builds: EC11 knob opening at ctrl_encoder, T5 plate cutout dropped (decision 18)
@@ -65,8 +66,8 @@ PARAMS = {
     "standoff_d": 3.6,             # bottom plate standoff OD
     "screw_d": 2.4, "head_d": 4.2, "head_h": 1.4,  # clearance hole and counterbore for an M2 pan head
     # --- battery pocket (decision 3a)
-    "battery_dims": (59.0, 37.0, 3.0),  # 303759 LiPo: along x, along y, thickness
-    "battery_swell": 0.3,          # allowance over the 3.0 mm cell
+    "battery_dims": (59.0, 37.0, 3.4),  # LiPo: along x, along y, thickness (3.4 measured; 59x37 length/width still from 303759 spec)
+    "battery_swell": 0.3,          # allowance over the measured cell
     "battery_rib_h": 2.0, "battery_rib_w": 1.2, "battery_gap": 0.5,
     "battery_lead_side": "east",   # cell end the leads leave (ASSUMED, unknown): cable gap in the rib frame
     "battery_cable_w": 8.0,
@@ -105,7 +106,6 @@ TOP_HEIGHTS = {
 MODULE_T = 1.6          # nice!nano / Pro Micro module PCB, assumed
 MODULE_TIPS = 1.0       # solder joints and pin tips over the module, assumed
 HEADER_PLASTIC = 2.54   # male header body
-FEMALE_SOCKET = 8.5     # female header, assumed typical
 USB = {  # receptacle width, height, plug overmold width, height; all ASSUMED typical values
     "nice_nano": (8.94, 3.26, 13.0, 7.0),
     "pro_micro": (7.5, 2.6, 11.0, 8.0),
@@ -118,7 +118,7 @@ FLOOR_HEIGHTS = {
     "socket_choc": (2.0, "assumed, Kailh Choc hotswap socket"),
     "diode": (2.5, "1N4148 DO-35 body 2.0 mm + lead bend (datasheet body max 2.0)"),
     "tails": (1.5, "assumed, trimmed through-hole pin tails + joint"),
-    "jst": (6.0, "assumed, S2B-PH-K side entry connector"),
+    "jst": (4.8, "measured 2026-12-25, S2B-PH-K style side entry connector"),
     "underglow": (0.5, "assumed, SK6812MINI-E lens through the cutout"),
     "strip_header": (8.5, "assumed, 2.5 plastic + 6 mm mating pin pointing down"),
     "encoder_tails": (2.0, "assumed, EC11 terminals"),
@@ -127,13 +127,13 @@ PCB_T = 1.6
 
 
 def mcu_header(p):
-    return FEMALE_SOCKET if p["mcu_socketed"] else p["mcu_header_h"]
+    return p["mcu_socket_h"] if p["mcu_socketed"] else p["mcu_header_h"]
 
 
 def floor_heights(p):
     """FLOOR_HEIGHTS with the JST entry following the jst option."""
     fh = dict(FLOOR_HEIGHTS)
-    fh["jst"] = ((p["jst_h"], "assumed, S2B-PH-K side entry connector") if p["jst"] == "right_angle"
+    fh["jst"] = ((p["jst_h"], "measured, S2B-PH-K style side entry connector") if p["jst"] == "right_angle"
                  else (p["jst_direct_h"], "assumed, leads soldered into the JST holes, joint + wire bend"))
     return fh
 
