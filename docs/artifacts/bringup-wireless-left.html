@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wireless left bring-up</title>
+<meta name="claude:search" content="Step-by-step bench checklist for soldering and testing the left half of a wireless split keyboard PCB (nice!nano, Choc hotswap, ZMK firmware). Each stage lists parts to solder, meter checks with expected values, firmware to flash and what each key should type. Tickable checklist with a progress bar and a failure-symptom table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column, sticky progress bar, one card per stage; checklist rows are the main interaction. */
+:root{
+  --bg:#f4f5f1; --card:#ffffff; --ink:#1c2420; --muted:#5b6760; --line:#d9ddd5;
+  --accent:#1f6b4a; --accent-soft:#e1efe7; --warn:#a4570b; --warn-soft:#fbeedb; --stop:#a32a2a; --stop-soft:#f8e1e1;
+  --code:#edf0ea;
+  --bu-bg:#ffffff; --bu-board:#e6efe8; --bu-ink:#1c2420; --bu-line:#aeb8b0; --bu-muted:#5b6760; --bu-acc:#1f6b4a; --bu-card:#ffffff;
+  --display:"Fraunces",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141a17; --card:#1c2420; --ink:#e6ebe6; --muted:#9aa89f; --line:#2f3a34;
+    --accent:#58c28f; --accent-soft:#1d3329; --warn:#e8a255; --warn-soft:#3a2b17; --stop:#ee7b7b; --stop-soft:#3b2020; --code:#252f2a; color-scheme:dark;
+    --bu-bg:#1c2420; --bu-board:#26332c; --bu-ink:#e6ebe6; --bu-line:#52615a; --bu-muted:#9aa89f; --bu-acc:#58c28f; --bu-card:#141a17;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141a17; --card:#1c2420; --ink:#e6ebe6; --muted:#9aa89f; --line:#2f3a34;
+  --accent:#58c28f; --accent-soft:#1d3329; --warn:#e8a255; --warn-soft:#3a2b17; --stop:#ee7b7b; --stop-soft:#3b2020; --code:#252f2a; color-scheme:dark;
+  --bu-bg:#1c2420; --bu-board:#26332c; --bu-ink:#e6ebe6; --bu-line:#52615a; --bu-muted:#9aa89f; --bu-acc:#58c28f; --bu-card:#141a17;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 80px}
+header{padding:36px 0 18px}
+h1{font:600 clamp(1.9rem,5vw,2.6rem)/1.1 var(--display);margin:0 0 10px;text-wrap:balance}
+h2{font:600 1.45rem/1.2 var(--display);margin:0 0 4px;text-wrap:balance}
+h3{font-size:1rem;margin:20px 0 6px}
+p{margin:8px 0;max-width:68ch}
+.lede{color:var(--muted);max-width:62ch}
+code,kbd{font:500 .88em var(--mono);background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font:400 .85rem/1.5 var(--mono);background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:10px 0}
+pre code{background:none;padding:0}
+a{color:var(--accent)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.track{flex:1;min-width:140px;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .2s}
+.bar nav{display:flex;gap:6px;flex-wrap:wrap}
+.bar nav a{font:500 .8rem var(--mono);text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--card)}
+.bar nav a:hover,.bar nav a:focus-visible{border-color:var(--accent);outline:none}
+.count{font:500 .85rem var(--mono);color:var(--muted);white-space:nowrap}
+section.stage{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 20px 12px;margin:22px 0;scroll-margin-top:64px}
+.tag{display:inline-block;font:500 .72rem var(--mono);letter-spacing:.04em;text-transform:uppercase;color:var(--accent);margin-bottom:2px}
+.goal{color:var(--muted);margin:2px 0 12px}
+.note,.warn,.stop{border-radius:8px;padding:10px 14px;margin:12px 0;max-width:none;font-size:.95rem}
+.note{background:var(--accent-soft)}
+.warn{background:var(--warn-soft)}
+.stop{background:var(--stop-soft)}
+.note b,.warn b,.stop b{font-weight:600}
+.stop b:first-child{color:var(--stop)} .warn b:first-child{color:var(--warn)}
+ul.chk{list-style:none;padding:0;margin:8px 0 12px}
+ul.chk li{border-top:1px solid var(--line)}
+ul.chk li:first-child{border-top:0}
+ul.chk label{display:flex;gap:12px;padding:9px 2px;cursor:pointer;align-items:flex-start}
+ul.chk input{margin-top:5px;width:18px;height:18px;accent-color:var(--accent);flex:none}
+ul.chk input:checked + span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+ul.chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.exp{display:block;color:var(--muted);font-size:.9rem}
+.tablewrap{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;min-width:520px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 .75rem var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.m{font-family:var(--mono);font-size:.85rem;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:12px 0}
+.grid>div{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.grid h3{margin-top:0}
+.grid ul{margin:6px 0 0;padding-left:18px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--card);margin:10px 0;padding:2px 16px}
+summary{cursor:pointer;font-weight:600;padding:10px 0}
+figure{margin:14px 0;overflow-x:auto}
+figure svg{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+figcaption{color:var(--muted);font-size:.88rem;margin-top:6px;max-width:72ch}
+.sym{display:block;max-width:100%;height:auto;color:var(--ink)}
+footer{color:var(--muted);font-size:.88rem;margin-top:30px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fill{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Wireless left half bring-up</h1>
+  <p class="lede">Solder the smallest set of parts that proves the PCB, the nice!nano and the ZMK firmware work together on the left half. Seven keys cover all 5 rows and all 7 columns, so one wrong net, diode or pin number shows up as a wrong key. Work top to bottom: each stage has a pass condition, and you do not move on until it passes.</p>
+</header>
+
+<div class="bar">
+  <div class="count" id="count">0 / 0</div>
+  <div class="track" aria-hidden="true"><div class="fill" id="fill"></div></div>
+  <nav aria-label="Stages">
+    <a href="#map">Map</a><a href="#orient">Orientation</a><a href="#s0">0</a><a href="#s1">1</a><a href="#s2">2</a><a href="#s3">3</a><a href="#s4">4</a><a href="#s5">5</a><a href="#s6">6</a><a href="#fail">Faults</a>
+  </nav>
+</div>
+
+<section class="stage" id="prep">
+  <span class="tag">Before you start</span>
+  <h2>Parts, tools, conventions</h2>
+  <div class="grid">
+    <div><h3>Solder in this build</h3>
+      <ul>
+        <li>2 x 1x12 round female sockets, 4.5 mm (MCU1)</li>
+        <li>2 x 1x12 round male pins for the nice!nano (its factory pins are flat and do not fit round sockets)</li>
+        <li>7 Choc hotswap sockets (Kailh CPG135001S30)</li>
+        <li>7 diodes 1N4148</li>
+        <li>Reset switch RST1</li>
+        <li>Power switch PWR1 (SK12D07VG4), stage 5</li>
+        <li>JST-PH S2B-PH-K right angle, stage 5</li>
+      </ul></div>
+    <div><h3>Not in this build</h3>
+      <ul>
+        <li>TRRS jack, PTC fuse, serial resistor (wired only)</li>
+        <li>Encoder, underglow, status LED, strip header</li>
+        <li>The other 24 keys</li>
+        <li>Right half</li>
+      </ul></div>
+    <div><h3>Tools</h3>
+      <ul>
+        <li>Multimeter with continuity and diode mode</li>
+        <li>Iron, fine solder, flux, tweezers, flush cutters</li>
+        <li>USB data cable (not charge-only)</li>
+        <li>7 Choc switches (or tweezers to short a socket)</li>
+        <li>Docker for building firmware, or the <code>.uf2</code> files from CI</li>
+      </ul></div>
+  </div>
+  <h3>Orientation, left half</h3>
+  <p>The controller sits on the <b>F (key side) face</b>, components facing the PCB, USB north, RAW pin on the west column. Controller sockets, jumper bridges, the reset and power switches and the Choc switches go on F. Choc hotswap sockets and diodes go on B (floor face). Turn the board over for those: the back figure is mirrored the same way.</p>
+  <div class="warn"><b>Derived, not confirmed on hardware.</b> Sockets and diodes on B come from the case model and the PCB pad data (both faces carry Choc pads because the board is reversible). Check against the board in your hand and note any difference in <code>docs/decisions.md</code>. Still open: the physical size of the jumper pads.</div>
+  <div class="note"><b>Shorthand.</b> <code>RAW</code> is the controller's battery and USB node. <code>VCC</code> is 3.3 V on the nice!nano. Pad numbers like MCU1 124 come from the routed PCB (<code>fab/main-routed.kicad_pcb</code>).</div>
+</section>
+
+<section class="stage" id="map">
+  <span class="tag">Reference</span>
+  <h2>Where everything goes</h2>
+  <p class="goal">Which face each part lives on, which 7 keys you fit, and where the battery ends up. The renders come from the routed PCB (<code>tools/render_bringup.py</code>).</p>
+  <figure><svg id="bu-front" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156.9 130.7" width="941" height="784" role="img"><style>
+#bu-front .bg{fill:var(--bu-bg,#ffffff)} #bu-front .out{fill:var(--bu-board,#e6efe8);stroke:var(--bu-ink,#1c2420);stroke-width:.35}
+#bu-front .key{fill:none;stroke:var(--bu-line,#aeb8b0);stroke-width:.25} #bu-front .keyl{fill:var(--bu-line,#7d8982);font:2.20px sans-serif;text-anchor:middle}
+#bu-front .test{fill:var(--bu-acc,#1f6b4a);fill-opacity:.22;stroke:var(--bu-acc,#1f6b4a);stroke-width:.5}
+#bu-front .tl{fill:var(--bu-ink,#1c2420);font:600 3.10px sans-serif;text-anchor:middle} #bu-front .ts{fill:var(--bu-ink,#1c2420);font:2.40px sans-serif;text-anchor:middle}
+#bu-front .pad{fill:#c9a24a;fill-opacity:.8} #bu-front .pad2{fill:#c9a24a;fill-opacity:.35}
+#bu-front .body{fill:var(--bu-card,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.3} #bu-front .band{fill:var(--bu-ink,#1c2420)}
+#bu-front .lbl{fill:var(--bu-ink,#1c2420);font:2.40px sans-serif} #bu-front .lblm{fill:var(--bu-muted,#5b6760);font:1.90px sans-serif}
+#bu-front .red{fill:#d23b3b} #bu-front .blk{fill:#111} #bu-front .probe{stroke:var(--bu-ink,#1c2420);stroke-width:.25;fill:none}
+#bu-front .brg{fill:#e08a00;stroke:#7a4a00;stroke-width:.2} #bu-front .hole{fill:var(--bu-bg,#fff);stroke:var(--bu-line,#7d8982);stroke-width:.25}
+#bu-front .dash{fill:none;stroke:var(--bu-muted,#5b6760);stroke-width:.3;stroke-dasharray:1.2 .8}
+#bu-front .tg{fill:var(--bu-bg,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.25} #bu-front .tgt{fill:var(--bu-ink,#1c2420);font:600 2.40px sans-serif;text-anchor:middle}
+#bu-front .usb{fill:var(--bu-ink,#1c2420);font:600 2.40px sans-serif;text-anchor:middle}
+</style><rect class="bg" width="156.9" height="130.7"/><polygon class="out" points="6.07,15.11 6.00,15.63 6.00,89.83 6.07,90.35 6.27,90.83 6.59,91.25 7.00,91.56 7.48,91.76 8.00,91.83 53.49,91.83 53.61,91.85 53.62,91.96 53.62,108.88 53.69,109.40 53.89,109.88 54.21,110.30 54.62,110.61 55.11,110.81 55.62,110.88 72.67,110.88 73.19,110.81 73.67,110.61 74.09,110.30 74.41,109.88 74.61,109.40 74.67,108.88 74.67,108.63 74.69,108.52 74.81,108.50 91.18,108.50 91.30,108.52 91.32,108.69 91.32,108.91 91.50,109.46 91.81,109.94 92.25,110.31 92.78,110.53 108.82,114.84 109.06,114.94 125.44,124.40 125.93,124.60 126.44,124.67 126.96,124.60 127.44,124.40 127.86,124.09 128.18,123.67 140.62,102.12 140.69,102.02 140.82,102.01 148.86,102.01 149.38,101.94 149.86,101.74 150.28,101.42 150.59,101.01 150.79,100.52 150.86,100.01 150.86,89.01 150.79,88.49 150.59,88.01 150.28,87.59 149.86,87.27 149.38,87.07 148.86,87.01 141.48,87.01 141.37,86.99 141.35,86.88 141.35,45.53 141.37,45.41 141.48,45.40 146.53,45.40 147.04,45.33 147.53,45.13 147.94,44.81 148.26,44.40 148.46,43.92 148.53,43.40 148.53,36.62 148.44,36.04 148.19,35.51 147.79,35.07 147.29,34.77 147.09,34.69 147.08,34.57 147.08,24.38 147.09,24.26 147.24,24.14 147.44,24.02 147.84,23.59 148.09,23.06 148.18,22.48 148.18,20.23 148.20,20.07 148.29,19.77 148.33,19.38 148.33,8.00 148.26,7.48 148.06,7.00 147.74,6.59 147.33,6.27 146.84,6.07 146.33,6.00 122.46,6.00 121.86,6.09 121.31,6.36 120.87,6.78 120.82,6.86 120.69,6.88 106.77,6.88 106.21,6.96 105.69,7.20 105.25,7.58 104.95,8.06 104.79,8.61 104.76,8.85 104.64,8.87 84.33,8.87 84.22,8.85 84.20,8.74 84.20,8.49 84.13,7.97 83.93,7.49 83.61,7.07 83.20,6.75 82.72,6.55 82.20,6.49 65.15,6.49 64.63,6.55 64.15,6.75 63.74,7.07 63.42,7.49 63.22,7.97 63.15,8.49 63.15,8.74 63.13,8.85 63.02,8.87 46.10,8.87 45.58,8.94 45.10,9.14 44.69,9.45 44.37,9.87 44.17,10.35 44.10,10.87 44.10,13.50 44.08,13.62 43.97,13.63 8.00,13.63 7.48,13.70 7.00,13.90 6.59,14.22 6.27,14.63 6.07,15.11"/><circle class="hole" cx="134.53" cy="106.61" r="1.5"/><circle class="hole" cx="65.53" cy="45.11" r="1.5"/><circle class="hole" cx="9.52" cy="33.61" r="1.5"/><circle class="hole" cx="103.53" cy="13.11" r="1.5"/><circle class="hole" cx="9.52" cy="72.11" r="1.5"/><circle class="hole" cx="141.03" cy="42.11" r="1.5"/><circle class="hole" cx="57.02" cy="91.11" r="1.5"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(123.32,111.03) rotate(30.00)"/><text class="keyl" x="123.32" y="111.83">S30</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(92.72,57.49) rotate(-0.00)"/><text class="keyl" x="92.72" y="58.29">S18</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(111.78,21.77) rotate(-0.00)"/><text class="keyl" x="111.78" y="22.57">S24</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(35.58,81.31) rotate(-0.00)"/><text class="keyl" x="35.58" y="82.11">S5</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(16.52,62.26) rotate(-0.00)"/><text class="keyl" x="16.52" y="63.06">S2</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(111.78,59.87) rotate(-0.00)"/><text class="keyl" x="111.78" y="60.67">S22</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(54.62,57.49) rotate(-0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(73.67,74.16) rotate(-0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(130.82,50.35) rotate(-0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(103.79,102.59) rotate(15.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(54.62,19.39) rotate(-0.00)"/><text class="keyl" x="54.62" y="20.19">S12</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(92.72,19.39) rotate(-0.00)"/><text class="keyl" x="92.72" y="20.19">S20</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(35.58,43.21) rotate(-0.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(16.52,43.21) rotate(-0.00)"/><text class="keyl" x="16.52" y="44.01">S3</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(73.67,55.11) rotate(-0.00)"/><text class="keyl" x="73.67" y="55.91">S14</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(83.20,97.97) rotate(-0.00)"/><text class="keyl" x="83.20" y="98.77">S28</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(54.62,76.54) rotate(-0.00)"/><text class="keyl" x="54.62" y="77.34">S9</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(16.52,81.31) rotate(-0.00)"/><text class="keyl" x="16.52" y="82.11">S1</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(130.82,69.40) rotate(-0.00)"/><text class="keyl" x="130.82" y="70.20">S25</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(64.15,100.36) rotate(-0.00)"/><text class="keyl" x="64.15" y="101.16">S27</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(35.58,24.16) rotate(-0.00)"/><text class="keyl" x="35.58" y="24.96">S8</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(35.58,62.26) rotate(-0.00)"/><text class="keyl" x="35.58" y="63.06">S6</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(54.62,38.44) rotate(-0.00)"/><text class="keyl" x="54.62" y="39.24">S11</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(73.67,36.06) rotate(-0.00)"/><text class="keyl" x="73.67" y="36.86">S15</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(73.67,17.01) rotate(-0.00)"/><text class="keyl" x="73.67" y="17.81">S16</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(92.72,76.54) rotate(-0.00)"/><text class="keyl" x="92.72" y="77.34">S17</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(111.78,40.82) rotate(-0.00)"/><text class="keyl" x="111.78" y="41.62">S23</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(92.72,38.44) rotate(-0.00)"/><text class="keyl" x="92.72" y="39.24">S19</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(16.52,24.16) rotate(-0.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(132.85,94.53) rotate(30.00)"/><text class="keyl" x="132.85" y="95.33">S31</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(111.78,78.92) rotate(-0.00)"/><text class="tl" x="16.52" y="22.56">S4</text><text class="ts" x="16.52" y="26.56">Esc</text><text class="tl" x="35.58" y="41.61">S7</text><text class="ts" x="35.58" y="45.61">Q</text><text class="tl" x="54.62" y="55.89">S10</text><text class="ts" x="54.62" y="59.89">S</text><text class="tl" x="73.67" y="72.56">S13</text><text class="ts" x="73.67" y="76.56">C</text><text class="tl" x="103.79" y="100.99">S29</text><text class="ts" x="103.79" y="104.99">LOWER</text><text class="tl" x="111.78" y="77.32">S21</text><text class="ts" x="111.78" y="81.32">B</text><text class="tl" x="130.82" y="48.75">S26</text><text class="ts" x="130.82" y="52.75">Del</text><rect class="dash" x="121.53" y="8.11" width="18.60" height="32.60" rx="1.5"/><text class="usb" x="130.82" y="6.71" text-anchor="middle">nice!nano, USB north</text><rect class="tg" x="120.82" y="26.91" width="20.00" height="3.8" rx="1"/><text class="tgt" x="130.82" y="29.71">MCU1 sockets</text><circle class="pad" cx="144.32" cy="27.25" r="1.0"/><circle class="pad" cx="144.32" cy="33.75" r="1.0"/><rect class="tg" x="133.82" y="24.60" width="9.00" height="3.8" rx="1"/><text class="tgt" x="138.32" y="27.40">RST1</text><circle class="pad" cx="145.33" cy="38.05" r="1.0"/><circle class="pad" cx="145.33" cy="40.05" r="1.0"/><circle class="pad" cx="145.33" cy="42.05" r="1.0"/><rect class="tg" x="134.83" y="44.15" width="9.00" height="3.8" rx="1"/><text class="tgt" x="139.33" y="46.95">PWR1</text></svg><figcaption>Front (F, key side), as you look at the board with the USB end north. Green = the seven test keys. Switches and the controller sockets are on this face. The dashed box is the nice!nano. The gold dots at the east edge are RST1 (upper two) and PWR1 (lower three). Small circles are the seven M2 holes.</figcaption></figure>
+  <figure><svg id="bu-back" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 156.9 130.7" width="941" height="784" role="img"><style>
+#bu-back .bg{fill:var(--bu-bg,#ffffff)} #bu-back .out{fill:var(--bu-board,#e6efe8);stroke:var(--bu-ink,#1c2420);stroke-width:.35}
+#bu-back .key{fill:none;stroke:var(--bu-line,#aeb8b0);stroke-width:.25} #bu-back .keyl{fill:var(--bu-line,#7d8982);font:2.20px sans-serif;text-anchor:middle}
+#bu-back .test{fill:var(--bu-acc,#1f6b4a);fill-opacity:.22;stroke:var(--bu-acc,#1f6b4a);stroke-width:.5}
+#bu-back .tl{fill:var(--bu-ink,#1c2420);font:600 3.10px sans-serif;text-anchor:middle} #bu-back .ts{fill:var(--bu-ink,#1c2420);font:2.40px sans-serif;text-anchor:middle}
+#bu-back .pad{fill:#c9a24a;fill-opacity:.8} #bu-back .pad2{fill:#c9a24a;fill-opacity:.35}
+#bu-back .body{fill:var(--bu-card,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.3} #bu-back .band{fill:var(--bu-ink,#1c2420)}
+#bu-back .lbl{fill:var(--bu-ink,#1c2420);font:2.40px sans-serif} #bu-back .lblm{fill:var(--bu-muted,#5b6760);font:1.90px sans-serif}
+#bu-back .red{fill:#d23b3b} #bu-back .blk{fill:#111} #bu-back .probe{stroke:var(--bu-ink,#1c2420);stroke-width:.25;fill:none}
+#bu-back .brg{fill:#e08a00;stroke:#7a4a00;stroke-width:.2} #bu-back .hole{fill:var(--bu-bg,#fff);stroke:var(--bu-line,#7d8982);stroke-width:.25}
+#bu-back .dash{fill:none;stroke:var(--bu-muted,#5b6760);stroke-width:.3;stroke-dasharray:1.2 .8}
+#bu-back .tg{fill:var(--bu-bg,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.25} #bu-back .tgt{fill:var(--bu-ink,#1c2420);font:600 2.40px sans-serif;text-anchor:middle}
+#bu-back .usb{fill:var(--bu-ink,#1c2420);font:600 2.40px sans-serif;text-anchor:middle}
+</style><rect class="bg" width="156.9" height="130.7"/><polygon class="out" points="150.79,15.11 150.86,15.63 150.86,89.83 150.79,90.35 150.59,90.83 150.28,91.25 149.86,91.56 149.38,91.76 148.86,91.83 103.37,91.83 103.25,91.85 103.24,91.96 103.24,108.88 103.17,109.40 102.97,109.88 102.65,110.30 102.24,110.61 101.75,110.81 101.24,110.88 84.19,110.88 83.67,110.81 83.19,110.61 82.77,110.30 82.45,109.88 82.25,109.40 82.19,108.88 82.19,108.63 82.17,108.52 82.06,108.50 65.68,108.50 65.56,108.52 65.54,108.69 65.54,108.91 65.37,109.46 65.05,109.94 64.61,110.31 64.08,110.53 48.04,114.84 47.80,114.94 31.42,124.40 30.93,124.60 30.42,124.67 29.90,124.60 29.42,124.40 29.00,124.09 28.68,123.67 16.24,102.12 16.17,102.02 16.04,102.01 8.00,102.01 7.48,101.94 7.00,101.74 6.59,101.42 6.27,101.01 6.07,100.52 6.00,100.01 6.00,89.01 6.07,88.49 6.27,88.01 6.59,87.59 7.00,87.27 7.48,87.07 8.00,87.01 15.38,87.01 15.50,86.99 15.51,86.88 15.51,45.53 15.50,45.41 15.38,45.40 10.34,45.40 9.82,45.33 9.34,45.13 8.92,44.81 8.60,44.40 8.41,43.92 8.34,43.40 8.34,36.62 8.42,36.04 8.67,35.51 9.07,35.07 9.57,34.77 9.77,34.69 9.79,34.57 9.79,24.38 9.77,24.26 9.62,24.14 9.42,24.02 9.02,23.59 8.77,23.06 8.69,22.48 8.69,20.23 8.67,20.07 8.57,19.77 8.54,19.38 8.54,8.00 8.60,7.48 8.80,7.00 9.12,6.59 9.54,6.27 10.02,6.07 10.54,6.00 34.40,6.00 35.00,6.09 35.55,6.36 35.99,6.78 36.05,6.86 36.17,6.88 50.09,6.88 50.66,6.96 51.18,7.20 51.61,7.58 51.91,8.06 52.07,8.61 52.10,8.85 52.22,8.87 72.53,8.87 72.65,8.85 72.66,8.74 72.66,8.49 72.73,7.97 72.93,7.49 73.25,7.07 73.66,6.75 74.14,6.55 74.66,6.49 91.71,6.49 92.23,6.55 92.71,6.75 93.13,7.07 93.44,7.49 93.64,7.97 93.71,8.49 93.71,8.74 93.73,8.85 93.84,8.87 110.76,8.87 111.28,8.94 111.76,9.14 112.18,9.45 112.49,9.87 112.69,10.35 112.76,10.87 112.76,13.50 112.78,13.62 112.89,13.63 148.86,13.63 149.38,13.70 149.86,13.90 150.28,14.22 150.59,14.63 150.79,15.11"/><circle class="hole" cx="22.34" cy="106.61" r="1.5"/><circle class="hole" cx="91.34" cy="45.11" r="1.5"/><circle class="hole" cx="147.34" cy="33.61" r="1.5"/><circle class="hole" cx="53.34" cy="13.11" r="1.5"/><circle class="hole" cx="147.34" cy="72.11" r="1.5"/><circle class="hole" cx="15.84" cy="42.11" r="1.5"/><circle class="hole" cx="99.84" cy="91.11" r="1.5"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(33.54,111.03) rotate(-30.00)"/><text class="keyl" x="33.54" y="111.83">S30</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(64.14,57.49) rotate(0.00)"/><text class="keyl" x="64.14" y="58.29">S18</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(45.09,21.77) rotate(0.00)"/><text class="keyl" x="45.09" y="22.57">S24</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(121.29,81.31) rotate(0.00)"/><text class="keyl" x="121.29" y="82.11">S5</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(140.34,62.26) rotate(0.00)"/><text class="keyl" x="140.34" y="63.06">S2</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(45.09,59.87) rotate(0.00)"/><text class="keyl" x="45.09" y="60.67">S22</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(102.24,57.49) rotate(0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(83.19,74.16) rotate(0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(26.04,50.35) rotate(0.00)"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(53.07,102.59) rotate(-15.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(102.24,19.39) rotate(0.00)"/><text class="keyl" x="102.24" y="20.19">S12</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(64.14,19.39) rotate(0.00)"/><text class="keyl" x="64.14" y="20.19">S20</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(121.29,43.21) rotate(0.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(140.34,43.21) rotate(0.00)"/><text class="keyl" x="140.34" y="44.01">S3</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(83.19,55.11) rotate(0.00)"/><text class="keyl" x="83.19" y="55.91">S14</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(73.66,97.97) rotate(0.00)"/><text class="keyl" x="73.66" y="98.77">S28</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(102.24,76.54) rotate(0.00)"/><text class="keyl" x="102.24" y="77.34">S9</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(140.34,81.31) rotate(0.00)"/><text class="keyl" x="140.34" y="82.11">S1</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(26.04,69.40) rotate(0.00)"/><text class="keyl" x="26.04" y="70.20">S25</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(92.71,100.36) rotate(0.00)"/><text class="keyl" x="92.71" y="101.16">S27</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(121.29,24.16) rotate(0.00)"/><text class="keyl" x="121.29" y="24.96">S8</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(121.29,62.26) rotate(0.00)"/><text class="keyl" x="121.29" y="63.06">S6</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(102.24,38.44) rotate(0.00)"/><text class="keyl" x="102.24" y="39.24">S11</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(83.19,36.06) rotate(0.00)"/><text class="keyl" x="83.19" y="36.86">S15</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(83.19,17.01) rotate(0.00)"/><text class="keyl" x="83.19" y="17.81">S16</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(64.14,76.54) rotate(0.00)"/><text class="keyl" x="64.14" y="77.34">S17</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(45.09,40.82) rotate(0.00)"/><text class="keyl" x="45.09" y="41.62">S23</text><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(64.14,38.44) rotate(0.00)"/><text class="keyl" x="64.14" y="39.24">S19</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(140.34,24.16) rotate(0.00)"/><rect class="key" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(24.01,94.53) rotate(-30.00)"/><text class="keyl" x="24.01" y="95.33">S31</text><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(45.09,78.92) rotate(0.00)"/><polygon class="pad" points="138.36,28.81 136.94,28.81 135.76,29.99 135.76,31.41 138.36,31.41 138.36,28.81"/><polygon class="pad" points="147.31,26.61 147.31,29.21 149.91,29.21 149.91,26.61 147.31,26.61"/><text class="tl" x="140.34" y="22.96">S4</text><text class="ts" x="140.34" y="26.36">Esc</text><circle class="pad" cx="144.15" cy="15.46" r="1.0"/><circle class="pad" cx="136.53" cy="15.46" r="1.0"/><rect class="body" x="137.74" y="14.31" width="5.2" height="2.3" rx=".6"/><rect class="band" x="142.04" y="14.31" width=".9" height="2.3"/><text class="ts" x="140.34" y="13.46">D4</text><polygon class="pad" points="119.31,47.86 117.89,47.86 116.71,49.04 116.71,50.46 119.31,50.46 119.31,47.86"/><polygon class="pad" points="128.26,45.66 128.26,48.26 130.86,48.26 130.86,45.66 128.26,45.66"/><text class="tl" x="121.29" y="42.01">S7</text><text class="ts" x="121.29" y="45.41">Q</text><circle class="pad" cx="125.10" cy="34.51" r="1.0"/><circle class="pad" cx="117.48" cy="34.51" r="1.0"/><rect class="body" x="118.69" y="33.36" width="5.2" height="2.3" rx=".6"/><rect class="band" x="122.99" y="33.36" width=".9" height="2.3"/><text class="ts" x="121.29" y="32.51">D7</text><polygon class="pad" points="100.26,62.14 98.84,62.14 97.66,63.33 97.66,64.74 100.26,64.74 100.26,62.14"/><polygon class="pad" points="109.21,59.94 109.21,62.54 111.81,62.54 111.81,59.94 109.21,59.94"/><text class="tl" x="102.24" y="56.29">S10</text><text class="ts" x="102.24" y="59.69">S</text><circle class="pad" cx="106.05" cy="48.79" r="1.0"/><circle class="pad" cx="98.43" cy="48.79" r="1.0"/><rect class="body" x="99.64" y="47.64" width="5.2" height="2.3" rx=".6"/><rect class="band" x="103.94" y="47.64" width=".9" height="2.3"/><text class="ts" x="102.24" y="46.79">D10</text><polygon class="pad" points="81.21,78.81 79.79,78.81 78.61,80.00 78.61,81.41 81.21,81.41 81.21,78.81"/><polygon class="pad" points="90.16,76.61 90.16,79.21 92.76,79.21 92.76,76.61 90.16,76.61"/><text class="tl" x="83.19" y="72.96">S13</text><text class="ts" x="83.19" y="76.36">C</text><circle class="pad" cx="87.00" cy="65.46" r="1.0"/><circle class="pad" cx="79.38" cy="65.46" r="1.0"/><rect class="body" x="80.59" y="64.31" width="5.2" height="2.3" rx=".6"/><rect class="band" x="84.89" y="64.31" width=".9" height="2.3"/><text class="ts" x="83.19" y="63.46">D13</text><polygon class="pad" points="52.36,107.59 50.99,107.96 50.16,109.40 50.52,110.77 53.04,110.10 52.36,107.59"/><polygon class="pad" points="60.44,103.15 61.11,105.66 63.62,104.99 62.95,102.47 60.44,103.15"/><text class="tl" x="53.07" y="101.39">S29</text><text class="ts" x="53.07" y="104.79">LOWER</text><circle class="pad" cx="54.50" cy="93.20" r="1.0"/><circle class="pad" cx="47.14" cy="95.17" r="1.0"/><rect class="body" x="48.22" y="93.03" width="5.2" height="2.3" rx=".6"/><rect class="band" x="52.52" y="93.03" width=".9" height="2.3"/><text class="ts" x="50.82" y="92.18">D29</text><polygon class="pad" points="43.11,83.57 41.69,83.57 40.51,84.76 40.51,86.17 43.11,86.17 43.11,83.57"/><polygon class="pad" points="52.06,81.37 52.06,83.97 54.66,83.97 54.66,81.37 52.06,81.37"/><text class="tl" x="45.09" y="77.72">S21</text><text class="ts" x="45.09" y="81.12">B</text><circle class="pad" cx="48.90" cy="70.22" r="1.0"/><circle class="pad" cx="41.28" cy="70.22" r="1.0"/><rect class="body" x="42.49" y="69.07" width="5.2" height="2.3" rx=".6"/><rect class="band" x="46.79" y="69.07" width=".9" height="2.3"/><text class="ts" x="45.09" y="68.22">D21</text><polygon class="pad" points="24.06,55.00 22.64,55.00 21.46,56.18 21.46,57.60 24.06,57.60 24.06,55.00"/><polygon class="pad" points="33.01,52.80 33.01,55.40 35.61,55.40 35.61,52.80 33.01,52.80"/><text class="tl" x="26.04" y="49.15">S26</text><text class="ts" x="26.04" y="52.55">Del</text><circle class="pad" cx="29.85" cy="41.65" r="1.0"/><circle class="pad" cx="22.23" cy="41.65" r="1.0"/><rect class="body" x="23.44" y="40.50" width="5.2" height="2.3" rx=".6"/><rect class="band" x="27.74" y="40.50" width=".9" height="2.3"/><text class="ts" x="26.04" y="39.65">D26</text><circle class="pad" cx="32.49" cy="101.59" r="0.7"/><circle class="pad" cx="25.89" cy="105.40" r="0.7"/><circle class="pad" cx="67.95" cy="48.79" r="0.7"/><circle class="pad" cx="60.33" cy="48.79" r="0.7"/><circle class="pad" cx="48.90" cy="13.07" r="0.7"/><circle class="pad" cx="41.28" cy="13.07" r="0.7"/><circle class="pad" cx="125.10" cy="72.61" r="0.7"/><circle class="pad" cx="117.48" cy="72.61" r="0.7"/><circle class="pad" cx="144.15" cy="53.56" r="0.7"/><circle class="pad" cx="136.53" cy="53.56" r="0.7"/><circle class="pad" cx="48.90" cy="51.17" r="0.7"/><circle class="pad" cx="41.28" cy="51.17" r="0.7"/><circle class="pad" cx="106.05" cy="10.69" r="0.7"/><circle class="pad" cx="98.43" cy="10.69" r="0.7"/><circle class="pad" cx="67.95" cy="10.69" r="0.7"/><circle class="pad" cx="60.33" cy="10.69" r="0.7"/><circle class="pad" cx="144.15" cy="34.51" r="0.7"/><circle class="pad" cx="136.53" cy="34.51" r="0.7"/><circle class="pad" cx="87.00" cy="46.41" r="0.7"/><circle class="pad" cx="79.38" cy="46.41" r="0.7"/><circle class="pad" cx="77.47" cy="89.27" r="0.7"/><circle class="pad" cx="69.85" cy="89.27" r="0.7"/><circle class="pad" cx="106.05" cy="67.84" r="0.7"/><circle class="pad" cx="98.43" cy="67.84" r="0.7"/><circle class="pad" cx="144.15" cy="72.61" r="0.7"/><circle class="pad" cx="136.53" cy="72.61" r="0.7"/><circle class="pad" cx="29.85" cy="60.70" r="0.7"/><circle class="pad" cx="22.23" cy="60.70" r="0.7"/><circle class="pad" cx="96.52" cy="91.66" r="0.7"/><circle class="pad" cx="88.90" cy="91.66" r="0.7"/><circle class="pad" cx="125.10" cy="15.46" r="0.7"/><circle class="pad" cx="117.48" cy="15.46" r="0.7"/><circle class="pad" cx="125.10" cy="53.56" r="0.7"/><circle class="pad" cx="117.48" cy="53.56" r="0.7"/><circle class="pad" cx="106.05" cy="29.74" r="0.7"/><circle class="pad" cx="98.43" cy="29.74" r="0.7"/><circle class="pad" cx="87.00" cy="27.36" r="0.7"/><circle class="pad" cx="79.38" cy="27.36" r="0.7"/><circle class="pad" cx="87.00" cy="8.31" r="0.7"/><circle class="pad" cx="79.38" cy="8.31" r="0.7"/><circle class="pad" cx="67.95" cy="67.84" r="0.7"/><circle class="pad" cx="60.33" cy="67.84" r="0.7"/><circle class="pad" cx="48.90" cy="32.12" r="0.7"/><circle class="pad" cx="41.28" cy="32.12" r="0.7"/><circle class="pad" cx="67.95" cy="29.74" r="0.7"/><circle class="pad" cx="60.33" cy="29.74" r="0.7"/><circle class="pad" cx="24.67" cy="84.05" r="0.7"/><circle class="pad" cx="18.07" cy="87.86" r="0.7"/><rect class="dash" x="19.99" y="40.79" width="65.5" height="37.4"/><rect class="tg" x="37.74" y="41.89" width="30.00" height="3.8" rx="1"/><text class="tgt" x="52.74" y="44.69">LiPo 65.5 x 37.4 mm</text><rect class="tg" x="19.04" y="30.40" width="14.00" height="3.8" rx="1"/><text class="tgt" x="26.04" y="33.20">JST1 body</text><rect class="tg" x="19.04" y="22.25" width="14.00" height="3.8" rx="1"/><text class="tgt" x="26.04" y="25.05">JP1</text></svg><figcaption>Back (B, floor side), turned over like a page, so left and right swap. Choc hotswap sockets (gold pads) and diodes (white body, black band) sit on this face, with the JST1 body. The dashed rectangle is the LiPo pocket, 65.5 x 37.4 mm, under the middle columns.</figcaption></figure>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>Face</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Choc switch</td><td>F (key side)</td><td>pins go through the PCB into the socket on B</td></tr>
+      <tr><td>Choc hotswap socket</td><td>B (floor)</td><td>derived: the case model puts sockets and diodes on the floor face; both faces have pads because the board is reversible</td></tr>
+      <tr><td>Diodes D1 to D31</td><td>B (floor)</td><td>through-hole, body on B</td></tr>
+      <tr><td>nice!nano on the MCU1 sockets</td><td>F</td><td>upside down, components toward the PCB, USB north</td></tr>
+      <tr><td>RST1, PWR1</td><td>F</td><td>through-hole</td></tr>
+      <tr><td>JST1 body</td><td>B</td><td>right angle, 4.8 mm tall; bridge the F jumper pair</td></tr>
+      <tr><td>JP1</td><td>either</td><td>two pads, same on both faces</td></tr>
+      <tr><td>LiPo</td><td>B side, in the case</td><td>not soldered; sits under the keys</td></tr>
+    </tbody></table></div>
+  <h3>The seven keys</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Place</th><th>Switch</th><th>Diode</th><th>Matrix</th></tr></thead>
+    <tbody>
+      <tr><td>Top-left corner key</td><td class="m">S4</td><td class="m">D4</td><td class="m">COL1 / ROW1</td></tr>
+      <tr><td>Top row, 2nd column</td><td class="m">S7</td><td class="m">D7</td><td class="m">COL2 / ROW2</td></tr>
+      <tr><td>Home row, 3rd column</td><td class="m">S10</td><td class="m">D10</td><td class="m">COL3 / ROW3</td></tr>
+      <tr><td>Bottom row, 4th column</td><td class="m">S13</td><td class="m">D13</td><td class="m">COL4 / ROW4</td></tr>
+      <tr><td>Bottom row, 6th column</td><td class="m">S21</td><td class="m">D21</td><td class="m">COL6 / ROW4</td></tr>
+      <tr><td>Home row, innermost column (next to the controller)</td><td class="m">S26</td><td class="m">D26</td><td class="m">COL7 / ROW3</td></tr>
+      <tr><td>Thumb cluster, the tilted key nearest the middle</td><td class="m">S29</td><td class="m">D29</td><td class="m">COL5 / ROW5</td></tr>
+    </tbody></table></div>
+  <p>Each diode has the same number as its switch: S4 pairs with D4. The front figure is how you will look at the switches, the back figure how you will look at the sockets and diodes.</p>
+</section>
+
+<section class="stage" id="orient">
+  <span class="tag">Reference</span>
+  <h2>Part orientation</h2>
+  <p class="goal">Only a few parts have a wrong way round. This board has <b>no electrolytic or ceramic capacitors</b>, so there is no capacitor polarity to check in this build. The polarised parts are these.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Part</th><th>How to tell</th><th>Rule</th></tr></thead>
+    <tbody>
+      <tr><td><b>Diode 1N4148</b></td><td>glass body with one black band at one end</td><td>Band = cathode = <b>pad 1 = the ROW net</b>. Match the band to the band printed on the board silk (body outline with a band, on both faces). A reversed diode kills its key or causes ghosting.</td></tr>
+      <tr><td><b>nice!nano</b></td><td>USB-C connector at one short end</td><td>USB end north, components toward the PCB, <b>RAW on the west column</b> (pad 24 in the controller figure). Wrong way round puts USB 5 V on the wrong pins.</td></tr>
+      <tr><td><b>JST-PH battery connector</b></td><td>keyed plastic housing, 2 pins</td><td>Body on B. Seen from the body: <b>pin -1 = GND, +1 = BAT_P</b>. The battery plug has to match: measure it with a meter before plugging in. Reversed polarity damages the controller and the cell.</td></tr>
+      <tr><td><b>LiPo cell</b></td><td>red (+) and black (-) leads</td><td>Do not trust lead colours on an unknown cell. Measure the plug first.</td></tr>
+      <tr><td>Choc switch</td><td>two metal pins and a centre post</td><td>Only one orientation fits the holes. If it does not drop in, do not force it. No electrical polarity.</td></tr>
+      <tr><td>Hotswap socket</td><td>two pads on the board</td><td>No electrical polarity. Pad positions are fixed, so follow the silk.</td></tr>
+      <tr><td>Power switch SK12D07VG4</td><td>3 pins plus 2 legs</td><td>Fits one way (check the legs). Not polarised.</td></tr>
+      <tr><td>Reset switch, JP1</td><td>tact switch / bare pads</td><td>No polarity.</td></tr>
+    </tbody></table></div>
+  <h3>Diode orientation, 1N4148</h3>
+  <svg class="sym" viewBox="0 0 360 96" width="360" height="96" role="img" aria-label="Diode with the band at the cathode end, which goes to pad 1">
+    <g fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="10" y1="48" x2="95" y2="48"/><rect x="95" y="31" width="150" height="34" rx="8" fill="var(--card)"/>
+      <line x1="245" y1="48" x2="350" y2="48"/>
+    </g>
+    <rect x="215" y="31" width="22" height="34" fill="currentColor"/>
+    <text x="14" y="24" font-size="13" fill="currentColor">pad 2 (anode)</text>
+    <text x="236" y="24" font-size="13" fill="currentColor">pad 1 (cathode)</text>
+    <text x="14" y="88" font-size="12" fill="currentColor">to the switch socket</text>
+    <text x="236" y="88" font-size="12" fill="currentColor">band end, ROW net</text>
+  </svg>
+  <p>Current flows from the plain end (anode) to the band end (cathode) only. In the matrix the band end goes to the row line, which is why D4 pad 1 is ROW1 in the meter checks.</p>
+</section>
+
+<section class="stage" id="s0">
+  <span class="tag">Stage 0 · no soldering</span>
+  <h2>Bare board</h2>
+  <p class="goal">Catch a fab fault before you put any parts on it.</p>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c0-1"><span>Look at both faces under a lamp. No scratched tracks, no copper bridges at the 0.15 mm gaps near JST1 and the MCU1 jumper pads.</span></label></li>
+    <li><label><input type="checkbox" id="c0-2"><span>Check the silk reads as expected: <code>MCU1</code>, <code>JST1</code>, <code>JP1</code>, <code>PWR1</code>, <code>RST1</code>, and the <code>MCU HERE: BRIDGE 1-4</code> text above the controller.</span></label></li>
+  </ul>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check (meter on continuity)</th><th>Expect</th></tr></thead>
+    <tbody>
+      <tr><td>GND: RST1 pad 2, JST1 pad 2, MCU1 pads 103, 104, 123</td><td>all beep together</td></tr>
+      <tr><td>VCC: MCU1 pad 121 to F1 pad 1 and JUG1 pad 1</td><td>beep</td></tr>
+      <tr><td>RAW: MCU1 pad 124 to PWR1 pad 1</td><td>beep</td></tr>
+      <tr><td>BAT_P: JST1 pad 1 to JP1 pad 1</td><td>beep</td></tr>
+      <tr><td>BAT_SW: JP1 pad 2 to PWR1 pad 2</td><td>beep</td></tr>
+      <tr><td>RST: MCU1 pad 122 to RST1 pad 1</td><td>beep</td></tr>
+      <tr><td>JP1 pad 1 to pad 2 (BAT_P to BAT_SW)</td><td><b>open</b> (jumper not bridged)</td></tr>
+      <tr><td>GND to RAW, GND to VCC, GND to BAT_P, GND to BAT_SW, RAW to VCC, RAW to BAT_P, RST to GND</td><td><b>all open</b></td></tr>
+      <tr><td>Matrix spot check: COL1 (S4 pad 1) to MCU1 pad 9; ROW1 (D4 pad 1) to MCU1 pad 20</td><td>beep</td></tr>
+      <tr><td>MCU1 pads 9 to 20, each to its neighbour</td><td>open</td></tr>
+    </tbody></table></div>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c0-3"><span>All rail checks pass: beeps where listed, open everywhere else.</span><span class="exp"></span></label></li>
+  </ul>
+  <figure><svg id="bu-controller" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 73.0 50.0" width="949" height="650" role="img"><style>
+#bu-controller .bg{fill:var(--bu-bg,#ffffff)} #bu-controller .out{fill:var(--bu-board,#e6efe8);stroke:var(--bu-ink,#1c2420);stroke-width:.35}
+#bu-controller .key{fill:none;stroke:var(--bu-line,#aeb8b0);stroke-width:.25} #bu-controller .keyl{fill:var(--bu-line,#7d8982);font:1.21px sans-serif;text-anchor:middle}
+#bu-controller .test{fill:var(--bu-acc,#1f6b4a);fill-opacity:.22;stroke:var(--bu-acc,#1f6b4a);stroke-width:.5}
+#bu-controller .tl{fill:var(--bu-ink,#1c2420);font:600 1.71px sans-serif;text-anchor:middle} #bu-controller .ts{fill:var(--bu-ink,#1c2420);font:1.32px sans-serif;text-anchor:middle}
+#bu-controller .pad{fill:#c9a24a;fill-opacity:.8} #bu-controller .pad2{fill:#c9a24a;fill-opacity:.35}
+#bu-controller .body{fill:var(--bu-card,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.3} #bu-controller .band{fill:var(--bu-ink,#1c2420)}
+#bu-controller .lbl{fill:var(--bu-ink,#1c2420);font:1.32px sans-serif} #bu-controller .lblm{fill:var(--bu-muted,#5b6760);font:1.04px sans-serif}
+#bu-controller .red{fill:#d23b3b} #bu-controller .blk{fill:#111} #bu-controller .probe{stroke:var(--bu-ink,#1c2420);stroke-width:.25;fill:none}
+#bu-controller .brg{fill:#e08a00;stroke:#7a4a00;stroke-width:.2} #bu-controller .hole{fill:var(--bu-bg,#fff);stroke:var(--bu-line,#7d8982);stroke-width:.25}
+#bu-controller .dash{fill:none;stroke:var(--bu-muted,#5b6760);stroke-width:.3;stroke-dasharray:1.2 .8}
+#bu-controller .tg{fill:var(--bu-bg,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.25} #bu-controller .tgt{fill:var(--bu-ink,#1c2420);font:600 1.32px sans-serif;text-anchor:middle}
+#bu-controller .usb{fill:var(--bu-ink,#1c2420);font:600 1.32px sans-serif;text-anchor:middle}
+</style><rect class="bg" width="73.0" height="50.0"/><rect class="out" x="0" y="0" width="73.0" height="50.0"/><rect class="dash" x="18.50" y="8.30" width="18.6" height="32.6" rx="1.5"/><circle class="pad" cx="35.42" cy="11.14" r="1.0"/><circle class="hole" cx="35.42" cy="11.14" r="0.45"/><text class="lbl" x="37.32" y="11.94" text-anchor="start">1 D3</text><circle class="pad" cx="35.42" cy="13.68" r="1.0"/><circle class="hole" cx="35.42" cy="13.68" r="0.45"/><text class="lbl" x="37.32" y="14.48" text-anchor="start">2 D2</text><circle class="pad" cx="35.42" cy="16.22" r="1.0"/><circle class="hole" cx="35.42" cy="16.22" r="0.45"/><text class="lbl" x="37.32" y="17.02" text-anchor="start">3 GND</text><circle class="pad" cx="35.42" cy="18.76" r="1.0"/><circle class="hole" cx="35.42" cy="18.76" r="0.45"/><text class="lbl" x="37.32" y="19.56" text-anchor="start">4 GND</text><circle class="pad" cx="35.42" cy="21.30" r="1.0"/><circle class="hole" cx="35.42" cy="21.30" r="0.45"/><text class="lbl" x="37.32" y="22.10" text-anchor="start">5 D1</text><circle class="pad" cx="35.42" cy="23.84" r="1.0"/><circle class="hole" cx="35.42" cy="23.84" r="0.45"/><text class="lbl" x="37.32" y="24.64" text-anchor="start">6 D0</text><circle class="pad" cx="35.42" cy="26.38" r="1.0"/><circle class="hole" cx="35.42" cy="26.38" r="0.45"/><text class="lbl" x="37.32" y="27.18" text-anchor="start">7 D4</text><circle class="pad" cx="35.42" cy="28.92" r="1.0"/><circle class="hole" cx="35.42" cy="28.92" r="0.45"/><text class="lbl" x="37.32" y="29.72" text-anchor="start">8 C6</text><circle class="pad" cx="35.42" cy="31.46" r="1.0"/><circle class="hole" cx="35.42" cy="31.46" r="0.45"/><text class="lbl" x="37.32" y="32.26" text-anchor="start">9 D7·C1</text><circle class="pad" cx="35.42" cy="34.00" r="1.0"/><circle class="hole" cx="35.42" cy="34.00" r="0.45"/><text class="lbl" x="37.32" y="34.80" text-anchor="start">10 E6·C2</text><circle class="pad" cx="35.42" cy="36.54" r="1.0"/><circle class="hole" cx="35.42" cy="36.54" r="0.45"/><text class="lbl" x="37.32" y="37.34" text-anchor="start">11 B4·C3</text><circle class="pad" cx="35.42" cy="39.08" r="1.0"/><circle class="hole" cx="35.42" cy="39.08" r="0.45"/><text class="lbl" x="37.32" y="39.88" text-anchor="start">12 B5·C4</text><circle class="pad" cx="20.18" cy="39.08" r="1.0"/><circle class="hole" cx="20.18" cy="39.08" r="0.45"/><text class="lbl" x="18.28" y="39.88" text-anchor="end">13 B6·C5</text><circle class="pad" cx="20.18" cy="36.54" r="1.0"/><circle class="hole" cx="20.18" cy="36.54" r="0.45"/><text class="lbl" x="18.28" y="37.34" text-anchor="end">14 B2·C6</text><circle class="pad" cx="20.18" cy="34.00" r="1.0"/><circle class="hole" cx="20.18" cy="34.00" r="0.45"/><text class="lbl" x="18.28" y="34.80" text-anchor="end">15 B3·C7</text><circle class="pad" cx="20.18" cy="31.46" r="1.0"/><circle class="hole" cx="20.18" cy="31.46" r="0.45"/><text class="lbl" x="18.28" y="32.26" text-anchor="end">16 B1·R5</text><circle class="pad" cx="20.18" cy="28.92" r="1.0"/><circle class="hole" cx="20.18" cy="28.92" r="0.45"/><text class="lbl" x="18.28" y="29.72" text-anchor="end">17 F7·R4</text><circle class="pad" cx="20.18" cy="26.38" r="1.0"/><circle class="hole" cx="20.18" cy="26.38" r="0.45"/><text class="lbl" x="18.28" y="27.18" text-anchor="end">18 F6·R3</text><circle class="pad" cx="20.18" cy="23.84" r="1.0"/><circle class="hole" cx="20.18" cy="23.84" r="0.45"/><text class="lbl" x="18.28" y="24.64" text-anchor="end">19 F5·R2</text><circle class="pad" cx="20.18" cy="21.30" r="1.0"/><circle class="hole" cx="20.18" cy="21.30" r="0.45"/><text class="lbl" x="18.28" y="22.10" text-anchor="end">20 F4·R1</text><circle class="pad" cx="20.18" cy="18.76" r="1.0"/><circle class="hole" cx="20.18" cy="18.76" r="0.45"/><text class="lbl" x="18.28" y="19.56" text-anchor="end">21 VCC</text><circle class="pad" cx="20.18" cy="16.22" r="1.0"/><circle class="hole" cx="20.18" cy="16.22" r="0.45"/><text class="lbl" x="18.28" y="17.02" text-anchor="end">22 RST</text><circle class="pad" cx="20.18" cy="13.68" r="1.0"/><circle class="hole" cx="20.18" cy="13.68" r="0.45"/><text class="lbl" x="18.28" y="14.48" text-anchor="end">23 GND</text><circle class="pad" cx="20.18" cy="11.14" r="1.0"/><circle class="hole" cx="20.18" cy="11.14" r="0.45"/><text class="lbl" x="18.28" y="11.94" text-anchor="end">24 RAW</text><rect class="brg" x="21.76" y="10.34" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="32.04" y="10.34" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="21.76" y="12.88" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="32.04" y="12.88" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="21.76" y="15.42" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="32.04" y="15.42" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="21.76" y="17.96" width="1.8" height="1.6" rx=".3"/><rect class="brg" x="32.04" y="17.96" width="1.8" height="1.6" rx=".3"/><text class="lblm" x="27.80" y="14.00" text-anchor="middle">orange = bridge</text><text class="lblm" x="27.80" y="15.30" text-anchor="middle">these 8 on F</text><text class="usb" x="27.80" y="7.10" text-anchor="middle">USB end of module (north)</text><circle class="pad" cx="27.15" cy="26.84" r="1.0"/><circle class="pad" cx="27.15" cy="26.84" r="1.0"/><circle class="pad" cx="28.45" cy="26.84" r="1.0"/><circle class="pad" cx="28.45" cy="26.84" r="1.0"/><text class="lbl" x="27.80" y="24.80" text-anchor="middle">JP1 (open)</text><rect class="brg" x="26.00" y="31.75" width="1.6" height="1.1" rx=".3"/><rect class="brg" x="28.00" y="31.75" width="1.6" height="1.1" rx=".3"/><circle class="pad" cx="26.80" cy="32.81" r="0.9"/><circle class="pad" cx="28.80" cy="32.81" r="0.9"/><circle class="pad" cx="26.80" cy="32.81" r="0.9"/><circle class="pad" cx="28.80" cy="32.81" r="0.9"/><text class="lbl" x="27.80" y="34.90" text-anchor="middle">JST1 F pair</text><text class="lblm" x="27.80" y="36.10" text-anchor="middle">(bridge)</text><text class="lbl" x="25.80" y="32.60" text-anchor="end">+</text><text class="lbl" x="29.80" y="32.60" text-anchor="start">-</text><circle class="pad" cx="41.30" cy="27.44" r="0.8"/><text class="lbl" x="44.50" y="28.24" text-anchor="start">← RST1.1 RST</text><circle class="pad" cx="41.30" cy="33.94" r="0.8"/><text class="lbl" x="44.50" y="34.74" text-anchor="start">← RST1.2 GND</text><circle class="pad" cx="42.30" cy="38.24" r="0.8"/><text class="lbl" x="44.50" y="39.04" text-anchor="start">← PWR1.1 RAW (ON throw)</text><circle class="pad" cx="42.30" cy="40.24" r="0.8"/><text class="lbl" x="44.50" y="41.04" text-anchor="start">← PWR1.2 BAT_SW (common)</text><circle class="pad" cx="42.30" cy="42.24" r="0.8"/><text class="lbl" x="44.50" y="43.04" text-anchor="start">← PWR1.3 unused</text></svg><figcaption>Controller area, F face. Pad numbers 1 to 24 with the left-half pin names (R = row, C = column), the eight orange jumper bridges, JP1, the JST1 F pair, and the PWR1 and RST1 pads. Probe points: RAW = pad 24 (west column, top), GND = pad 23 and pads 3 and 4, RST = pad 22, VCC = pad 21.</figcaption></figure>
+  <div class="stop"><b>Stop.</b> A beep where "open" is expected means a fab fault. Photograph it, do not solder, and report it.</div>
+</section>
+
+<section class="stage" id="s1">
+  <span class="tag">Stage 1 · solder from the F face</span>
+  <h2>Under-module jumpers and controller sockets</h2>
+  <p class="goal">Everything that ends up hidden under the nice!nano gets done first.</p>
+  <p>Bridge locations are in the controller figure in stage 0: eight orange pads at the north end of the module (four per column) and the two orange JST1 pads.</p>
+  <h3>1a. Jumper bridges (before the sockets)</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c1-1"><span>Bridge the <b>eight jumper pads on the F face</b>, under the module, at the <code>MCU HERE: BRIDGE 1-4</code> rows (straight, left half). A small blob of solder per pair.<span class="exp">Bridging both faces shorts RAW to D3 and GND to D2. Only F.</span></span></label></li>
+    <li><label><input type="checkbox" id="c1-2"><span>JST1 jumper pair: bridge the <b>F-face pair</b> (marked <code>else ON</code>). The connector body goes on B, so the B pair stays open (<code>JST OFF</code>).<span class="exp">Both pairs bridged short-circuits the LiPo. The wrong pair reverses the battery polarity.</span></span></label></li>
+    <li><label><input type="checkbox" id="c1-3"><span>Leave JP1 (<code>BRIDGE nano</code>) open for now. It joins the battery to the power switch and is bridged in stage 5.</span></label></li>
+    <li><label><input type="checkbox" id="c1-4"><span>Meter: repeat the stage 0 open checks (GND-RAW, GND-VCC, RAW-VCC, RST-GND). Still open after bridging.</span></label></li>
+  </ul>
+  <h3>1b. Sockets and pins</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c1-5"><span>Solder the male round pins to the nice!nano, short side into the module, long pins down. Keep the USB connector end to the north. 24 joints.</span></label></li>
+    <li><label><input type="checkbox" id="c1-6"><span>Plug the two 1x12 female sockets onto those pins, set the assembly on the PCB at MCU1 (<b>module upside down, components toward the board</b>, USB north), tack one pin per socket, check it sits square, then solder the remaining 22 joints from the back.<span class="exp">Using the module as the alignment jig keeps the 2.54 mm spacing exact.</span></span></label></li>
+    <li><label><input type="checkbox" id="c1-7"><span>Lift the module off. No bridges between neighbouring pins: meter between adjacent socket pads, all open.</span></label></li>
+    <li><label><input type="checkbox" id="c1-8"><span>With the module out, repeat the open checks once more: GND-RAW, GND-VCC, RAW-VCC, RST-GND, RAW-BAT_P.</span></label></li>
+  </ul>
+  <div class="warn"><b>Check the module orientation twice.</b> RAW is on the west column on the left half. If the module is reversed you feed USB 5 V into the wrong pins.</div>
+</section>
+
+<section class="stage" id="s2">
+  <span class="tag">Stage 2 · USB only, no battery</span>
+  <h2>Controller alone and firmware flash</h2>
+  <p class="goal">Prove the module and the bootloader, then prove the firmware build.</p>
+  <h3>Build the firmware</h3>
+<pre><code># one time: regenerates the shield files and checks pins (0 failures expected)
+.venv/bin/python tools/gen_firmware.py --check
+
+# builds build/zmk/settings_reset.uf2 and build/zmk/jong_left.uf2
+firmware/zmk-config/build.sh "settings_reset;jong_left"</code></pre>
+  <p>The first build downloads about 8 GB. The <code>.uf2</code> files from the GitHub Actions run work too.</p>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c2-1"><span>Fit the nice!nano into the sockets (components toward the PCB). Plug in USB.<span class="exp">The board should power up with no heat and no smell. Charge LED off or dim (no battery).</span></span></label></li>
+    <li><label><input type="checkbox" id="c2-2"><span>Meter at the JST1 pads, USB on, JP1 open: no voltage on BAT_P. JUG1 pad 1 (VCC) to GND reads about 3.3 V.<span class="exp">The wired Pro Micro reads 5 V here. A nice!nano must read 3.3 V.</span></span></label></li>
+    <li><label><input type="checkbox" id="c2-3"><span>Double-tap the module's own reset pad (or briefly short RST to GND twice within about half a second). A drive named <code>NICENANO</code> appears.</span></label></li>
+    <li><label><input type="checkbox" id="c2-4"><span>Copy <code>settings_reset.uf2</code> onto it. The drive disconnects. This clears any old Bluetooth bonds and settings.</span></label></li>
+    <li><label><input type="checkbox" id="c2-5"><span>Double-tap reset again and copy <code>jong_left.uf2</code> onto the drive.</span></label></li>
+    <li><label><input type="checkbox" id="c2-6"><span>Run <code>lsusb</code> or <code>dmesg -w</code>: a new keyboard device appears.</span></label></li>
+  </ul>
+  <div class="note"><b>Pass.</b> Flashing works and the board enumerates as a keyboard. No keys exist yet. That is stage 4.</div>
+</section>
+
+<section class="stage" id="s3">
+  <span class="tag">Stage 3 · reset switch</span>
+  <h2>Reset button</h2>
+  <p class="goal">Gives you a bootloader path that does not need the module's tiny reset pad.</p>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c3-1"><span>Unplug USB. Remove the module. Solder RST1 on the F face (2 joints, 6.5 mm pad pitch, turned 90 degrees).</span></label></li>
+    <li><label><input type="checkbox" id="c3-2"><span>Meter: RST1 pad 1 to pad 2 is open at rest and beeps while pressed.</span></label></li>
+    <li><label><input type="checkbox" id="c3-3"><span>Refit the module, plug in USB, double-tap RST1: the <code>NICENANO</code> drive appears. Copy <code>jong_left.uf2</code> again to leave the board in a known state.</span></label></li>
+  </ul>
+  <div class="warn"><b>If nothing happens:</b> the RST jumper pad in row 3 may not be bridged (stage 1a), or the RST1 joints are cold.</div>
+</section>
+
+<section class="stage" id="s4">
+  <span class="tag">Stage 4 · seven keys</span>
+  <h2>Matrix subset</h2>
+  <p class="goal">Seven keys that touch every row and every column. A wrong row or column wiring, a swapped pin or a dead diode shows as a wrong or missing key.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Key</th><th>Socket / diode</th><th>Column (MCU1 pad)</th><th>Row</th><th>Controller pins</th><th>Types in BASE</th></tr></thead>
+    <tbody>
+      <tr><td>c1 number row</td><td class="m">S4 / D4</td><td class="m">COL1 (9)</td><td class="m">ROW1</td><td class="m">D7 / F4</td><td>Esc</td></tr>
+      <tr><td>c2 top</td><td class="m">S7 / D7</td><td class="m">COL2 (10)</td><td class="m">ROW2</td><td class="m">E6 / F5</td><td>Q</td></tr>
+      <tr><td>c3 home</td><td class="m">S10 / D10</td><td class="m">COL3 (11)</td><td class="m">ROW3</td><td class="m">B4 / F6</td><td>S</td></tr>
+      <tr><td>c4 bottom</td><td class="m">S13 / D13</td><td class="m">COL4 (12)</td><td class="m">ROW4</td><td class="m">B5 / F7</td><td>C</td></tr>
+      <tr><td>thumb 3</td><td class="m">S29 / D29</td><td class="m">COL5 (13)</td><td class="m">ROW5</td><td class="m">B6 / B1</td><td>nothing visible (holds the LOWER layer)</td></tr>
+      <tr><td>c6 bottom</td><td class="m">S21 / D21</td><td class="m">COL6 (14)</td><td class="m">ROW4</td><td class="m">B2 / F7</td><td>B</td></tr>
+      <tr><td>c7 home</td><td class="m">S26 / D26</td><td class="m">COL7 (15)</td><td class="m">ROW3</td><td class="m">B3 / F6</td><td>Delete</td></tr>
+    </tbody></table></div>
+  <div class="warn"><b>Expected letters are derived, not tested.</b> They come from <code>firmware/zmk-config/config/jong.keymap</code> read by hand. If a key types a different letter, the wiring may be right and my reading of the layout wrong: compare the result with the table in stage 4c before you reflow anything.</div>
+
+  <h3>4a. Solder</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c4-1"><span>Unplug USB. Remove the module. Turn the board over. Solder the seven hotswap sockets on <b>B</b> (14 joints) onto the gold pads in the back figure, matching the <code>CHOC</code> silk.</span></label></li>
+    <li><label><input type="checkbox" id="c4-2"><span>Solder the seven diodes on B. <b>Band (cathode) toward pad 1 and the ROW net</b>: the band on the silk of the face you are looking at points to pad 1 (the figure below shows D4). <code>D&lt;n&gt;</code> belongs to <code>S&lt;n&gt;</code>. Trim the leads.</span></label></li>
+  </ul>
+  <figure><svg id="bu-key" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52.0 32.0" width="832" height="512" role="img"><style>
+#bu-key .bg{fill:var(--bu-bg,#ffffff)} #bu-key .out{fill:var(--bu-board,#e6efe8);stroke:var(--bu-ink,#1c2420);stroke-width:.35}
+#bu-key .key{fill:none;stroke:var(--bu-line,#aeb8b0);stroke-width:.25} #bu-key .keyl{fill:var(--bu-line,#7d8982);font:1.32px sans-serif;text-anchor:middle}
+#bu-key .test{fill:var(--bu-acc,#1f6b4a);fill-opacity:.22;stroke:var(--bu-acc,#1f6b4a);stroke-width:.5}
+#bu-key .tl{fill:var(--bu-ink,#1c2420);font:600 1.86px sans-serif;text-anchor:middle} #bu-key .ts{fill:var(--bu-ink,#1c2420);font:1.44px sans-serif;text-anchor:middle}
+#bu-key .pad{fill:#c9a24a;fill-opacity:.8} #bu-key .pad2{fill:#c9a24a;fill-opacity:.35}
+#bu-key .body{fill:var(--bu-card,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.3} #bu-key .band{fill:var(--bu-ink,#1c2420)}
+#bu-key .lbl{fill:var(--bu-ink,#1c2420);font:1.44px sans-serif} #bu-key .lblm{fill:var(--bu-muted,#5b6760);font:1.14px sans-serif}
+#bu-key .red{fill:#d23b3b} #bu-key .blk{fill:#111} #bu-key .probe{stroke:var(--bu-ink,#1c2420);stroke-width:.25;fill:none}
+#bu-key .brg{fill:#e08a00;stroke:#7a4a00;stroke-width:.2} #bu-key .hole{fill:var(--bu-bg,#fff);stroke:var(--bu-line,#7d8982);stroke-width:.25}
+#bu-key .dash{fill:none;stroke:var(--bu-muted,#5b6760);stroke-width:.3;stroke-dasharray:1.2 .8}
+#bu-key .tg{fill:var(--bu-bg,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.25} #bu-key .tgt{fill:var(--bu-ink,#1c2420);font:600 1.44px sans-serif;text-anchor:middle}
+#bu-key .usb{fill:var(--bu-ink,#1c2420);font:600 1.44px sans-serif;text-anchor:middle}
+</style><rect class="bg" width="52.0" height="32.0"/><rect class="out" x="0" y="0" width="52.0" height="32.0"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(27.00,17.00) rotate(0.00)"/><polygon class="pad" points="25.02,21.65 23.61,21.65 22.43,22.83 22.43,24.25 25.02,24.25 25.02,21.65"/><circle class="hole" cx="23.73" cy="22.95" r="0.5"/><text class="lbl" x="23.73" y="26.35" text-anchor="middle">socket pad 1 = COL1 (red lead)</text><polygon class="pad" points="33.98,19.45 33.98,22.05 36.58,22.05 36.58,19.45 33.98,19.45"/><circle class="hole" cx="35.27" cy="20.75" r="0.5"/><text class="lbl" x="35.27" y="18.35" text-anchor="middle">socket pad 2 (to diode D4 pad 2)</text><circle class="pad" cx="30.81" cy="8.30" r="1.0"/><circle class="pad" cx="23.19" cy="8.30" r="1.0"/><rect class="body" x="24.40" y="7.15" width="5.2" height="2.3" rx=".6"/><rect class="band" x="28.70" y="7.15" width=".9" height="2.3"/><text class="lbl" x="32.81" y="6.10" text-anchor="start">D4 pad 1 = ROW1 (black lead), band side</text><text class="lbl" x="21.19" y="6.10" text-anchor="end">D4 pad 2 = S4 pad 2</text><text class="tl" x="27.00" y="3.80">S4 (Esc) seen from the back</text></svg><figcaption>Key S4 and D4 from the back. Socket pad 1 is the COL1 net: put the red lead there. Diode pad 1 (band end) is ROW1: put the black lead there. Diode pad 2 joins socket pad 2. The other test keys have the same layout, rotated with their key.</figcaption></figure>
+  <h3>4b. Meter, module out, no switches</h3>
+  <p>Diode mode. For each key: red lead on the column pad (socket pad 1), black on the row pad (diode pad 1), then short the socket's two pads with tweezers.</p>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c4-3"><span>Key shorted: reads about 0.5 to 0.7 V. Reversed leads: open. Socket not shorted: open.<span class="exp">Do this for all seven. One at a time; tick when all seven match.</span></span></label></li>
+    <li><label><input type="checkbox" id="c4-4"><span>No key reads a drop to any other key's row or column (a bridge between neighbouring diode holes).</span></label></li>
+  </ul>
+  <h3>4c. Firmware test</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c4-5"><span>Fit the module and seven Choc switches. Plug in USB. Open a text editor, or run <code>wev</code> / <code>evtest</code> on the keyboard device.</span></label></li>
+    <li><label><input type="checkbox" id="c4-6"><span>Press each of the six visible keys once: Esc, Q, S, C, B, Delete match the table above. Each press gives one character, no repeats, no extra characters.</span></label></li>
+    <li><label><input type="checkbox" id="c4-7"><span>Hold thumb 3 (S29) and press c3 home (S10): the editor receives <code>+</code>. That proves thumb 3 reached ROW5 and COL5.</span></label></li>
+    <li><label><input type="checkbox" id="c4-8"><span>Press two or three keys together (Q, S, C): each registers, with no phantom characters (ghosting means a missing or reversed diode).</span></label></li>
+  </ul>
+  <div class="note"><b>Pass.</b> Seven keys, five rows, seven columns and the thumb row all work from USB. The matrix, the diodes, the pin map and the ZMK shield are validated for the left half.</div>
+</section>
+
+<section class="stage" id="s5">
+  <span class="tag">Stage 5 · battery path</span>
+  <h2>Power switch, JST and battery</h2>
+  <p class="goal">Do this last, after the USB build works. A LiPo has no current limit.</p>
+  <div class="stop"><b>Read before connecting a battery.</b> The board routes battery+ through JP1 and the power switch to the RAW pin. On a nice!nano the RAW pin and the battery terminal are the same node, which is how most wireless Corne and Lily58 boards are wired. So with the switch ON and USB plugged in, the nice!nano charges the cell. Never supply 5 V to RAW from anywhere else. Confirm the wiring with the <a href="https://docs.splitkb.com/product-guides/nice-nano/schematics-and-pinout" target="_blank" rel="noopener">nice!nano schematic</a>: forum answers on this disagree with each other, so trust the schematic and your meter.</div>
+  <h3>5a. Solder</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c5-1"><span>Remove the module. Solder PWR1 on F (3 pins plus the two mechanical legs). The lever side faces the case power slot at the east edge.</span></label></li>
+    <li><label><input type="checkbox" id="c5-2"><span>Solder JST1 with the <b>body on the B (floor) face</b>, leads soldered from F. Seen from the body: pin -1 is GND, pin +1 is BAT_P.</span></label></li>
+  </ul>
+  <h3>5b. Meter, module out, no battery</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Expect</th></tr></thead>
+    <tbody>
+      <tr><td>PWR1 pad 1 (RAW) to pad 2 (BAT_SW), lever ON</td><td>beep</td></tr>
+      <tr><td>Same pads, lever OFF</td><td>open</td></tr>
+      <tr><td>JST1 pad 2 to GND</td><td>beep</td></tr>
+      <tr><td>JST1 pad 1 (BAT_P) to RAW, JP1 still open</td><td>open</td></tr>
+      <tr><td>JST1 pad 1 to GND, and RAW to GND, lever ON and OFF</td><td>open both ways</td></tr>
+    </tbody></table></div>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c5-3"><span>All five rows match.</span></label></li>
+    <li><label><input type="checkbox" id="c5-4"><span>Bridge JP1 (BAT_P to BAT_SW). Meter: JST1 pad 1 to PWR1 pad 2 beeps. With the lever ON, JST1 pad 1 to RAW beeps. With the lever OFF it is open. JST1 pad 1 to GND is still open.</span></label></li>
+  </ul>
+  <h3>5c. Battery</h3>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c5-5"><span>Measure the battery plug polarity. The red lead has to land on the pin that goes to BAT_P. Your battery's connector and polarity are not yet known: <b>inspect the plug against the JST1 marks with a meter on a charged cell, do not trust colour or the previous cell's pinout.</b> Rewire the plug if it does not match.</span></label></li>
+    <li><label><input type="checkbox" id="c5-6"><span>Fit the module. Lever OFF, USB unplugged. Plug the battery into JST1.</span></label></li>
+    <li><label><input type="checkbox" id="c5-7"><span>Lever ON, no USB: the module's blue LED blinks. Nothing gets hot in the first minute (feel the module and the switch).</span></label></li>
+    <li><label><input type="checkbox" id="c5-8"><span>Plug in USB with the lever ON: the orange charge LED lights. The keyboard still types over USB.</span></label></li>
+    <li><label><input type="checkbox" id="c5-9"><span>Pair over Bluetooth (device name from the build). With USB unplugged, the seven keys type over Bluetooth just as they did over USB.</span></label></li>
+    <li><label><input type="checkbox" id="c5-10"><span>Lever OFF: the keyboard goes dark. Lever ON: it comes back and reconnects.</span></label></li>
+  </ul>
+  <div class="warn"><b>Battery size.</b> The cell measured 65.5 x 37.4 x 3.4 mm. Its lead length, the end the leads leave from and the plug type are still unknown. Note them in <code>docs/inventory.md</code> when you have the cell in hand.</div>
+</section>
+
+<section class="stage" id="s6">
+  <span class="tag">Stage 6 · wrap up</span>
+  <h2>Record the result</h2>
+  <ul class="chk">
+    <li><label><input type="checkbox" id="c6-1"><span>Write the outcome of each stage in <code>docs/decisions.md</code>: pass, or what you changed. Include any correction to the unverified items at the top of this page.</span></label></li>
+    <li><label><input type="checkbox" id="c6-2"><span>Measure the real heights for the case: the socket and controller stack above the PCB, the JST body, the battery. Then re-run <code>tools/case_check.py</code> and print <code>fit-test-left.stl</code>.</span></label></li>
+    <li><label><input type="checkbox" id="c6-3"><span>Report any board issue before ordering a second revision. Not covered here: the remaining 24 keys, the right half (module on the B face, crossed jumper pads, row 5 to 12 pins swapped), the encoder and underglow.</span></label></li>
+  </ul>
+</section>
+
+<section id="fail">
+  <h2>When it does not work</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Symptom</th><th>Likely cause</th></tr></thead>
+    <tbody>
+      <tr><td>Beep between VCC and GND, or RAW and GND, after soldering</td><td>Solder bridge at the module sockets or the jumper pads, or jumpers bridged on both faces</td></tr>
+      <tr><td>No USB device, no LED</td><td>Module reversed, charge-only cable, cold joint on RAW (pad 124) or GND</td></tr>
+      <tr><td>No <code>NICENANO</code> drive on double-tap</td><td>Taps too slow or too fast, RST jumper pad not bridged, RST1 joint cold</td></tr>
+      <tr><td>Enumerates, rows 1 to 4 dead on every key</td><td>Jumper pads not bridged, or bridged on the wrong face</td></tr>
+      <tr><td>One key dead</td><td>Cold joint at its socket or diode, diode reversed, switch not seated in the socket</td></tr>
+      <tr><td>Key types the wrong character</td><td>Diode in the wrong pair of holes, wrong pin in the shield overlay (<code>tools/check_firmware_pins.py</code>), or my table reading is wrong</td></tr>
+      <tr><td>A whole column dead</td><td>Column pin joint at MCU1 (pads 9 to 15), or a pin typo in the overlay</td></tr>
+      <tr><td>Ghost or doubled characters</td><td>Reversed or missing diode, or a bridge between adjacent diode holes</td></tr>
+      <tr><td>Module hot, battery gets warm</td><td>Unplug at once. Battery polarity reversed, or both JST jumper pairs bridged</td></tr>
+      <tr><td>Works on USB, no Bluetooth pairing</td><td>Old bond: flash <code>settings_reset.uf2</code> then <code>jong_left.uf2</code>, and remove the old pairing from the host</td></tr>
+      <tr><td>Keyboard dies when you switch OFF with USB plugged in</td><td>Expected: USB still powers the module, but the battery path is cut. Check JP1 and PWR1 continuity if it does not</td></tr>
+    </tbody></table></div>
+</section>
+
+<footer>
+  Sources: <code>docs/bringup.md</code> (wired plan), <code>docs/plan.md</code> (polarity and jumper rules), <code>layout/pin_map.yaml</code>, <code>firmware/zmk-config/config/jong.keymap</code>, pad and net list read from <code>fab/main-routed.kicad_pcb</code>. The firmware builds in Docker; none of it has run on hardware yet. Written 2026-12-26.
+</footer>
+</div>
+
+<script>
+(function(){
+  var KEY="jong-bringup-wireless-left", boxes=[].slice.call(document.querySelectorAll('input[type=checkbox]'));
+  function saved(){
+    var d=window.claude&&window.claude.hot&&window.claude.hot.data;
+    if(d&&d.done) return d.done;
+    try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return []}
+  }
+  function state(){return {done:boxes.filter(function(b){return b.checked}).map(function(b){return b.id})}}
+  function render(){
+    var n=boxes.filter(function(b){return b.checked}).length;
+    document.getElementById("count").textContent=n+" / "+boxes.length+" steps";
+    document.getElementById("fill").style.width=(boxes.length?100*n/boxes.length:0)+"%";
+  }
+  function start(d){
+    var done=(d&&d.done)||saved();
+    boxes.forEach(function(b){b.checked=done.indexOf(b.id)>-1});
+    render();
+  }
+  boxes.forEach(function(b){
+    b.addEventListener("change",function(){
+      render();
+      try{localStorage.setItem(KEY,JSON.stringify(state().done))}catch(e){}
+    });
+  });
+  if(window.claude&&window.claude.hot){
+    window.claude.hot.snapshot(state);
+    window.claude.hot.ready?window.claude.hot.ready(start):start(window.claude.hot.data);
+  } else start();
+})();
+</script>
+</body>
+</html>

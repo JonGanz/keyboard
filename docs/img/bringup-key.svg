@@ -1,0 +1,14 @@
+<svg id="bu-key" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52.0 32.0" width="832" height="512" role="img"><style>
+#bu-key .bg{fill:var(--bu-bg,#ffffff)} #bu-key .out{fill:var(--bu-board,#e6efe8);stroke:var(--bu-ink,#1c2420);stroke-width:.35}
+#bu-key .key{fill:none;stroke:var(--bu-line,#aeb8b0);stroke-width:.25} #bu-key .keyl{fill:var(--bu-line,#7d8982);font:1.32px sans-serif;text-anchor:middle}
+#bu-key .test{fill:var(--bu-acc,#1f6b4a);fill-opacity:.22;stroke:var(--bu-acc,#1f6b4a);stroke-width:.5}
+#bu-key .tl{fill:var(--bu-ink,#1c2420);font:600 1.86px sans-serif;text-anchor:middle} #bu-key .ts{fill:var(--bu-ink,#1c2420);font:1.44px sans-serif;text-anchor:middle}
+#bu-key .pad{fill:#c9a24a;fill-opacity:.8} #bu-key .pad2{fill:#c9a24a;fill-opacity:.35}
+#bu-key .body{fill:var(--bu-card,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.3} #bu-key .band{fill:var(--bu-ink,#1c2420)}
+#bu-key .lbl{fill:var(--bu-ink,#1c2420);font:1.44px sans-serif} #bu-key .lblm{fill:var(--bu-muted,#5b6760);font:1.14px sans-serif}
+#bu-key .red{fill:#d23b3b} #bu-key .blk{fill:#111} #bu-key .probe{stroke:var(--bu-ink,#1c2420);stroke-width:.25;fill:none}
+#bu-key .brg{fill:#e08a00;stroke:#7a4a00;stroke-width:.2} #bu-key .hole{fill:var(--bu-bg,#fff);stroke:var(--bu-line,#7d8982);stroke-width:.25}
+#bu-key .dash{fill:none;stroke:var(--bu-muted,#5b6760);stroke-width:.3;stroke-dasharray:1.2 .8}
+#bu-key .tg{fill:var(--bu-bg,#fff);stroke:var(--bu-ink,#1c2420);stroke-width:.25} #bu-key .tgt{fill:var(--bu-ink,#1c2420);font:600 1.44px sans-serif;text-anchor:middle}
+#bu-key .usb{fill:var(--bu-ink,#1c2420);font:600 1.44px sans-serif;text-anchor:middle}
+</style><rect class="bg" width="52.0" height="32.0"/><rect class="out" x="0" y="0" width="52.0" height="32.0"/><rect class="test" x="-8.80" y="-8.30" width="17.6" height="16.6" rx=".8" transform="translate(27.00,17.00) rotate(0.00)"/><polygon class="pad" points="25.02,21.65 23.61,21.65 22.43,22.83 22.43,24.25 25.02,24.25 25.02,21.65"/><circle class="hole" cx="23.73" cy="22.95" r="0.5"/><text class="lbl" x="23.73" y="26.35" text-anchor="middle">socket pad 1 = COL1 (red lead)</text><polygon class="pad" points="33.98,19.45 33.98,22.05 36.58,22.05 36.58,19.45 33.98,19.45"/><circle class="hole" cx="35.27" cy="20.75" r="0.5"/><text class="lbl" x="35.27" y="18.35" text-anchor="middle">socket pad 2 (to diode D4 pad 2)</text><circle class="pad" cx="30.81" cy="8.30" r="1.0"/><circle class="pad" cx="23.19" cy="8.30" r="1.0"/><rect class="body" x="24.40" y="7.15" width="5.2" height="2.3" rx=".6"/><rect class="band" x="28.70" y="7.15" width=".9" height="2.3"/><text class="lbl" x="32.81" y="6.10" text-anchor="start">D4 pad 1 = ROW1 (black lead), band side</text><text class="lbl" x="21.19" y="6.10" text-anchor="end">D4 pad 2 = S4 pad 2</text><text class="tl" x="27.00" y="3.80">S4 (Esc) seen from the back</text></svg>
