@@ -44,14 +44,25 @@ SILK.update({n: _W[24 - n] for n in range(13, 25)})
 SILK.update({101: "D3", 102: "D2", 103: "GND", 104: "GND", 121: "VCC", 122: "RST", 123: "GND", 124: "RAW"})
 
 
-def lab(fp, num):
+# the back silk is the mirror case: names of a module fitted on B (column A, RAW side, lands on the east pads)
+SILK_B = dict(SILK)
+SILK_B.update({n: _W[n - 1] for n in range(1, 13)})
+SILK_B.update({n: _E[24 - n] for n in range(13, 25)})
+
+
+def lab(fp, num, face="F"):
     if fp == "MCU1":
-        return f"{SILK[int(num)]} (pad {num})"
+        n = int(num)
+        if face == "B" and n <= 24:
+            return f"{SILK_B[n]} (pad {num}; the front silk says {SILK[n]})"
+        return f"{SILK[n]} (pad {num})"
     return f"{fp}.{num}"
 
 
-def short(fp, num):
-    return SILK[int(num)] if fp == "MCU1" else f"{fp}.{num}"
+def short(fp, num, face="F"):
+    if fp == "MCU1":
+        return (SILK_B if face == "B" else SILK)[int(num)]
+    return f"{fp}.{num}"
 
 
 SPECIAL = {"MCU1", "JP1", "JST1", "PWR1", "RST1", "F1", "JUG1"}
@@ -103,23 +114,23 @@ def render(bd, idx, chk):
                 seen.add(key)
                 v.dot(q["x"], q["y"], .75 if not jump else .55, "pad")
                 if jump:
-                    v.text(q["x"] + (-.9 if q["x"] < 114 else .9), q["y"] + .4, short("MCU1", p["num"]), "lblm", "end" if q["x"] < 114 else "start")
+                    v.text(q["x"] + (-.9 if q["x"] < 114 else .9), q["y"] + .4, short("MCU1", p["num"], face), "lblm", "end" if q["x"] < 114 else "start")
                 else:
-                    v.text(q["x"] + (1.1 if q["x"] > 114 or p["fp"] != "MCU1" else -1.1), q["y"] + .5, short(p["fp"], p["num"]), "lblm",
+                    v.text(q["x"] + (1.1 if q["x"] > 114 or p["fp"] != "MCU1" else -1.1), q["y"] + .5, short(p["fp"], p["num"], face), "lblm",
                            "start" if (q["x"] > 114 or p["fp"] != "MCU1") else "end")
         r, fsz = 1.25, .55
     for p, col, name in ((pa, "red", "RED"), (pb, "blk", "BLACK")):
         v.dot(p["x"], p["y"], r, col)
         v.dot(p["x"], p["y"], r * .38, "hole")
-    la, lb = lab(*a), lab(*b)
-    for p, short_lab, name, col in ((pa, short(*a), "RED", "red"), (pb, short(*b), "BLACK", "blk")):
+    la, lb = lab(*a, face), lab(*b, face)
+    for p, short_lab, name, col in ((pa, short(*a, face), "RED", "red"), (pb, short(*b, face), "BLACK", "blk")):
         v.add(f'<text class="tl" x="{v.X(p["x"]) + r + .6:.2f}" y="{v.Y(p["y"]) - r - .3:.2f}" style="text-anchor:start;font-size:{3.0 * fsz * (1 if far else 1.0):.2f}px">{name} {short_lab}</text>')
     bw = 30 * fsz
     colr = "#1f6b4a" if expect == BEEP else "#a4570b"
     v.add(f'<rect x="1" y="1" width="{bw:.1f}" height="{6.2*fsz:.1f}" rx="1" fill="{colr}"/>'
           f'<text x="{1+bw/2:.1f}" y="{1+4.3*fsz:.1f}" fill="#fff" font-family="sans-serif" font-weight="600" font-size="{3.4*fsz:.2f}" text-anchor="middle">'
           f'{idx:02d}  expect {expect}</text>')
-    title = re.sub(r"controller pad (\d+)", lambda m: f"controller {SILK[int(m[1])]} pin (pad {m[1]})", title)
+    title = re.sub(r"controller pad (\d+)", lambda m: f"controller {(SILK_B if face == 'B' else SILK)[int(m[1])]} pin (pad {m[1]})", title)
     return v.svg(f"bu-check-{idx:02d}"), {"id": idx, "title": title, "net": note, "red": la, "black": lb, "expect": expect, "face": face}
 
 

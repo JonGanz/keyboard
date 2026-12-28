@@ -163,10 +163,10 @@
  },
  {
   "id": 19,
-  "title": "Matrix column: S4 socket pad 1 (COL1) to controller D7 pin (pad 9)",
+  "title": "Matrix column: S4 socket pad 1 (COL1) to controller B1 pin (pad 9)",
   "net": "COL1",
   "red": "S4.1",
-  "black": "D7 (pad 9)",
+  "black": "B1 (pad 9; the front silk says D7)",
   "expect": "BEEP",
   "face": "B"
  },

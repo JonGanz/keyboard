@@ -169,11 +169,12 @@ def back(bd):
     return v.svg("bu-back")
 
 
-def controller(bd):
+def controller(bd, face="F"):
+    back = face == "B"
     box = (88.0, -80.0, 158.0, -33.0)
-    v = View(bd, "F", box, scale=13.0, pad=1.5, fs=.55)
+    v = View(bd, face, box, scale=13.0, pad=1.5, fs=.55)
     v.add(f'<rect class="out" x="0" y="0" width="{v.x1-v.x0:.1f}" height="{v.y1-v.y0:.1f}"/>')
-    v.add(f'<rect class="dash" x="{v.X(105.0):.2f}" y="{v.Y(-73.2):.2f}" width="18.6" height="32.6" rx="1.5"/>')
+    v.add(f'<rect class="dash" x="{v.X(123.6 if back else 105.0):.2f}" y="{v.Y(-73.2):.2f}" width="18.6" height="32.6" rx="1.5"/>')
     pins = {}
     for p in pads_of(bd, "MCU1"):
         n = p["num"]
@@ -182,39 +183,45 @@ def controller(bd):
     for n, (x, y) in pins.items():
         east = x > 114
         row = n if east else 25 - n
-        nm = (EAST if east else WEST)[row - 1]
+        nm = ((WEST if east else EAST) if back else (EAST if east else WEST))[row - 1]
         v.dot(x, y, 1.0, "pad")
         v.dot(x, y, .45, "hole")
-        v.text(x + (1.9 if east else -1.9), y + .8, f"{n} {nm}".replace(" COL", "·C").replace(" ROW", "·R"), "lbl", "start" if east else "end")
-    for y in (-70.36, -67.82, -65.28, -62.74):
-        for xs, lab in ((109.16, "W"), (119.44, "E")):
-            v.add(f'<rect class="brg" x="{v.X(xs)-.9:.2f}" y="{v.Y(y)-.8:.2f}" width="1.8" height="1.6" rx=".3"/>')
-    v.text(114.3, -67.5, "orange = bridge", "lblm", "middle")
-    v.text(114.3, -66.2, "these 8 on F", "lblm", "middle")
+        v.text(x + (1.9 if east else -1.9), y + .8, (f"{n} {nm.split()[0]}" if back else f"{n} {nm}".replace(" COL", "·C").replace(" ROW", "·R")), "lbl", ("end" if east else "start") if back else ("start" if east else "end"))
+    if not back:
+        for y in (-70.36, -67.82, -65.28, -62.74):
+            for xs, lab in ((109.16, "W"), (119.44, "E")):
+                v.add(f'<rect class="brg" x="{v.X(xs)-.9:.2f}" y="{v.Y(y)-.8:.2f}" width="1.8" height="1.6" rx=".3"/>')
+        v.text(114.3, -67.5, "orange = bridge", "lblm", "middle")
+        v.text(114.3, -66.2, "these 8 on F", "lblm", "middle")
+    else:
+        v.text(114.3, -67.5, "names are the B-face silk", "lblm", "middle")
+        v.text(114.3, -66.2, "(not the front names)", "lblm", "middle")
     v.text(114.3, -74.4, "USB end of module (north)", "usb", "middle")
     # JP1, JST1, JST jumper pads, RST1, PWR1
     for p in pads_of(bd, "JP1"):
         v.dot(p["x"], p["y"], 1.0, "pad")
     v.text(114.3, -56.7, "JP1 (open)", "lbl", "middle")
     for xs in (113.3, 115.3):
-        v.add(f'<rect class="brg" x="{v.X(xs)-.8:.2f}" y="{v.Y(-49.2)-.55:.2f}" width="1.6" height="1.1" rx=".3"/>')
+        if not back:
+            v.add(f'<rect class="brg" x="{v.X(xs)-.8:.2f}" y="{v.Y(-49.2)-.55:.2f}" width="1.6" height="1.1" rx=".3"/>')
     for p in pads_of(bd, "JST1"):
         if p["num"] in ("1", "2"):
             lab = {"1": "BAT_P", "2": "GND"}[p["num"]]
             v.dot(p["x"], p["y"], 0.9, "pad")
-    v.text(114.3, -46.6, "JST1 F pair", "lbl", "middle")
-    v.text(114.3, -45.4, "(bridge)", "lblm", "middle")
-    v.text(112.3, -48.9, "+", "lbl", "end")
-    v.text(116.3, -48.9, "-", "lbl", "start")
-    for p in pads_of(bd, "RST1"):
+    if not back:
+        v.text(114.3, -46.6, "JST1 F pair", "lbl", "middle")
+        v.text(114.3, -45.4, "(bridge)", "lblm", "middle")
+        v.text(112.3, -48.9, "+", "lbl", "end")
+        v.text(116.3, -48.9, "-", "lbl", "start")
+    for p in (pads_of(bd, "RST1") if not back else []):
         v.dot(p["x"], p["y"], .8, "pad")
         v.text(131.0, p["y"] + .8, "← RST1." + p["num"] + (" RST" if p["num"] == "1" else " GND"), "lbl", "start")
-    for p in pads_of(bd, "PWR1"):
+    for p in (pads_of(bd, "PWR1") if not back else []):
         if p["num"] in ("1", "2", "3"):
             v.dot(p["x"], p["y"], .8, "pad")
             lab = {"1": "RAW (ON throw)", "2": "BAT_SW (common)", "3": "unused"}[p["num"]]
             v.text(131.0, p["y"] + .8, "← PWR1." + p["num"] + " " + lab, "lbl", "start")
-    return v.svg("bu-controller")
+    return v.svg("bu-controller-back" if back else "bu-controller")
 
 
 def key(bd):
@@ -240,7 +247,7 @@ def key(bd):
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "docs", "img")
     bd = boardmod.load()
-    for name, fn in (("bringup-front", front), ("bringup-back", back), ("bringup-controller", controller), ("bringup-key", key)):
+    for name, fn in (("bringup-front", front), ("bringup-back", back), ("bringup-controller", controller), ("bringup-controller-back", lambda b: controller(b, "B")), ("bringup-key", key)):
         with open(os.path.join(out, name + ".svg"), "w") as f:
             f.write(fn(bd))
         print("wrote", name)
