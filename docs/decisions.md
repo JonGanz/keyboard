@@ -162,3 +162,4 @@ LED power: SK6812MINI-E draws current even when dark; underglow LEDs go on the n
 - Battery thickness measured 3.4 mm (spec said 3.0) → `battery_dims` 3.4 (2026-12-26).
 - Battery measured 65.5 x 37.4 x 3.4 mm → `battery_dims`; pocket shifted 2.6 mm west (`battery_offset`) to clear MH5 standoff; new case_check test (2026-12-26).
 - Bring-up artifact + renders (`tools/render_bringup.py`, `docs/img/bringup-*.svg|png`): Choc sockets and diodes on B, switches and controller on F (derived from case floor parts and pad data; unconfirmed on hardware); board has no capacitors (2026-12-26).
+- Bring-up artifact stage 0 now one render + checkbox per bare-board check (21; `tools/render_bringup_checks.py`) (2026-12-28).
