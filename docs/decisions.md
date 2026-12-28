@@ -164,3 +164,5 @@ LED power: SK6812MINI-E draws current even when dark; underglow LEDs go on the n
 - Bring-up artifact + renders (`tools/render_bringup.py`, `docs/img/bringup-*.svg|png`): Choc sockets and diodes on B, switches and controller on F (derived from case floor parts and pad data; unconfirmed on hardware); board has no capacitors (2026-12-26).
 - Bring-up artifact stage 0 now one render + checkbox per bare-board check (21; `tools/render_bringup_checks.py`) (2026-12-28).
 - Silk labels differ per face (names of a module fitted on that face): pad 9 reads D7 on F, B1 on B; back-face diagrams use B silk (2026-12-28).
+
+- Extend the fit test with one or two switches → added a two-key strip (S24 over S23) to `fit_window`, so switch fit is checked in the same print (2026-12-28)

@@ -20,7 +20,7 @@ Outer 151.1 x 124.8 mm. Height 14.0 mm over the keys (bottom plate 2.4 + floor d
 
 ## Print
 
-Top shell upside down (plate face on the bed), bottom plate flat. PETG or ASA, 0.2 mm layers, 0.4 nozzle, 4 walls, 20-30 % infill (plate area 100 % if it flexes), no supports needed except the roof of the USB / TRRS openings (bridging). Boss mode: M2 self-tapping x about 12 mm (about 11.3; 14.0 wired). Print `fit-test-*.stl` first: it checks the USB, power-switch lever slot, reset pin hole, plug recess; the plate cutout size needs a print of a key area (`footprint-fit-test.stl` plate is not this case's plate).
+Top shell upside down (plate face on the bed), bottom plate flat. PETG or ASA, 0.2 mm layers, 0.4 nozzle, 4 walls, 20-30 % infill (plate area 100 % if it flexes), no supports needed except the roof of the USB / TRRS openings (bridging). Boss mode: M2 self-tapping x about 12 mm (about 11.3; 14.0 wired). Print `fit-test-*.stl` first (also holds two key positions, S24/S23, with their plate cutouts for a Choc switch fit): it checks the USB, power-switch lever slot, reset pin hole, plug recess; the plate cutout size needs a print of a key area (`footprint-fit-test.stl` plate is not this case's plate).
 
 ## Assumed (not measured), all in `case.py`
 

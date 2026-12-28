@@ -89,7 +89,8 @@ PARAMS = {
     "mount_min_skin": 0.4,         # plate left above the deepest pocket
     "tent": "none",                # none only: tenting is external
     # --- fit-test window (KiCad frame x0, y0, x1, y1): controller north edge + east strip
-    "fit_window": (100.0, -78.0, 142.0, -39.0),
+    # plus a two-key strip (S24 over S23, 19.05 pitch) so switch / plate cutout fit is checked in the same print
+    "fit_window": [(100.0, -78.0, 142.0, -39.0), (85.0, -70.5, 105.4, -30.0)],
 }
 
 # Heights above the PCB TOP face (z = pcb_t), part -> (mm, source). ASSUMED unless a source is named.
@@ -225,8 +226,10 @@ def cylinder(x, y, r, z0, z1):
 
 def fit_test(p, top, board):
     """Slice of the top shell around the controller / USB / TRRS / reset / power-switch edge."""
-    x0, y0, x1, y1 = p["fit_window"]
-    window = prism(flip(box(x0, y0, x1, y1)), -50, 50)
+    wins = p["fit_window"]
+    if isinstance(wins[0], (int, float)):
+        wins = [wins]
+    window = prism(flip(unary_union([box(*w) for w in wins])), -50, 50)
     return top ^ window  # ^ is intersection in manifold3d
 
 
