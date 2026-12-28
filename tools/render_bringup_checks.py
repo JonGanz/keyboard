@@ -4,6 +4,7 @@ Usage: .venv/bin/python tools/render_bringup_checks.py [outdir]. Prints a JSON l
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,8 +34,26 @@ CHECKS = [
     ("RST to GND", "no short", ("RST1", "1"), ("RST1", "2"), OPEN, "F"),
     ("Matrix column: S4 socket pad 1 (COL1) to controller pad 9", "COL1", ("S4", "1"), ("MCU1", "9"), BEEP, "B"),
     ("Matrix row: D4 pad 1 (ROW1) to controller pad 20", "ROW1", ("D4", "1"), ("MCU1", "20"), BEEP, "F"),
-    ("Neighbouring matrix pads, e.g. 9 to 10 (repeat for pairs 9 to 20)", "no short", ("MCU1", "9"), ("MCU1", "10"), OPEN, "F"),
+    ("Neighbouring matrix pins, e.g. D7 to E6 (repeat for every adjacent pair, pads 9 to 20)", "no short", ("MCU1", "9"), ("MCU1", "10"), OPEN, "F"),
 ]
+# names printed on the F-face silk of the left half (module fitted on F), by MCU1 pad number
+_E = ["D3", "D2", "GND", "GND", "D1", "D0", "D4", "C6", "D7", "E6", "B4", "B5"]
+_W = ["RAW", "GND", "RST", "VCC", "F4", "F5", "F6", "F7", "B1", "B3", "B2", "B6"]
+SILK = {n: _E[n - 1] for n in range(1, 13)}
+SILK.update({n: _W[24 - n] for n in range(13, 25)})
+SILK.update({101: "D3", 102: "D2", 103: "GND", 104: "GND", 121: "VCC", 122: "RST", 123: "GND", 124: "RAW"})
+
+
+def lab(fp, num):
+    if fp == "MCU1":
+        return f"{SILK[int(num)]} (pad {num})"
+    return f"{fp}.{num}"
+
+
+def short(fp, num):
+    return SILK[int(num)] if fp == "MCU1" else f"{fp}.{num}"
+
+
 SPECIAL = {"MCU1", "JP1", "JST1", "PWR1", "RST1", "F1", "JUG1"}
 
 
@@ -84,23 +103,23 @@ def render(bd, idx, chk):
                 seen.add(key)
                 v.dot(q["x"], q["y"], .75 if not jump else .55, "pad")
                 if jump:
-                    v.text(q["x"] + (-.9 if q["x"] < 114 else .9), q["y"] + .4, p["num"], "lblm", "end" if q["x"] < 114 else "start")
+                    v.text(q["x"] + (-.9 if q["x"] < 114 else .9), q["y"] + .4, short("MCU1", p["num"]), "lblm", "end" if q["x"] < 114 else "start")
                 else:
-                    v.text(q["x"] + (1.1 if q["x"] > 114 or p["fp"] != "MCU1" else -1.1), q["y"] + .5, f'{p["fp"]}.{p["num"]}', "lblm",
+                    v.text(q["x"] + (1.1 if q["x"] > 114 or p["fp"] != "MCU1" else -1.1), q["y"] + .5, short(p["fp"], p["num"]), "lblm",
                            "start" if (q["x"] > 114 or p["fp"] != "MCU1") else "end")
         r, fsz = 1.25, .55
     for p, col, name in ((pa, "red", "RED"), (pb, "blk", "BLACK")):
         v.dot(p["x"], p["y"], r, col)
         v.dot(p["x"], p["y"], r * .38, "hole")
-    la = f'{a[0]}.{a[1]}'
-    lb = f'{b[0]}.{b[1]}'
-    for p, lab, name, col in ((pa, la, "RED", "red"), (pb, lb, "BLACK", "blk")):
-        v.add(f'<text class="tl" x="{v.X(p["x"]) + r + .6:.2f}" y="{v.Y(p["y"]) - r - .3:.2f}" style="text-anchor:start;font-size:{3.0 * fsz * (1 if far else 1.0):.2f}px">{name} {lab}</text>')
+    la, lb = lab(*a), lab(*b)
+    for p, short_lab, name, col in ((pa, short(*a), "RED", "red"), (pb, short(*b), "BLACK", "blk")):
+        v.add(f'<text class="tl" x="{v.X(p["x"]) + r + .6:.2f}" y="{v.Y(p["y"]) - r - .3:.2f}" style="text-anchor:start;font-size:{3.0 * fsz * (1 if far else 1.0):.2f}px">{name} {short_lab}</text>')
     bw = 30 * fsz
     colr = "#1f6b4a" if expect == BEEP else "#a4570b"
     v.add(f'<rect x="1" y="1" width="{bw:.1f}" height="{6.2*fsz:.1f}" rx="1" fill="{colr}"/>'
           f'<text x="{1+bw/2:.1f}" y="{1+4.3*fsz:.1f}" fill="#fff" font-family="sans-serif" font-weight="600" font-size="{3.4*fsz:.2f}" text-anchor="middle">'
           f'{idx:02d}  expect {expect}</text>')
+    title = re.sub(r"controller pad (\d+)", lambda m: f"controller {SILK[int(m[1])]} pin (pad {m[1]})", title)
     return v.svg(f"bu-check-{idx:02d}"), {"id": idx, "title": title, "net": note, "red": la, "black": lb, "expect": expect, "face": face}
 
 

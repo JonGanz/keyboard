@@ -10,54 +10,54 @@
  },
  {
   "id": 2,
-  "title": "GND: reset switch to controller pad 103",
+  "title": "GND: reset switch to controller GND pin (pad 103)",
   "net": "GND",
   "red": "RST1.2",
-  "black": "MCU1.103",
+  "black": "GND (pad 103)",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 3,
-  "title": "GND: reset switch to controller pad 104",
+  "title": "GND: reset switch to controller GND pin (pad 104)",
   "net": "GND",
   "red": "RST1.2",
-  "black": "MCU1.104",
+  "black": "GND (pad 104)",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 4,
-  "title": "GND: reset switch to controller pad 123",
+  "title": "GND: reset switch to controller GND pin (pad 123)",
   "net": "GND",
   "red": "RST1.2",
-  "black": "MCU1.123",
+  "black": "GND (pad 123)",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 5,
-  "title": "VCC: controller pad 121 to the PTC fuse pad F1.1",
+  "title": "VCC: controller VCC pin (pad 121) to the PTC fuse pad F1.1",
   "net": "VCC",
-  "red": "MCU1.121",
+  "red": "VCC (pad 121)",
   "black": "F1.1",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 6,
-  "title": "VCC: controller pad 121 to the test header JUG1.1",
+  "title": "VCC: controller VCC pin (pad 121) to the test header JUG1.1",
   "net": "VCC",
-  "red": "MCU1.121",
+  "red": "VCC (pad 121)",
   "black": "JUG1.1",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 7,
-  "title": "RAW: controller pad 124 to the power switch pad 1",
+  "title": "RAW: controller RAW pin (pad 124) to the power switch pad 1",
   "net": "RAW",
-  "red": "MCU1.124",
+  "red": "RAW (pad 124)",
   "black": "PWR1.1",
   "expect": "BEEP",
   "face": "F"
@@ -82,9 +82,9 @@
  },
  {
   "id": 10,
-  "title": "RST: controller pad 122 to the reset switch pad 1",
+  "title": "RST: controller RST pin (pad 122) to the reset switch pad 1",
   "net": "RST",
-  "red": "MCU1.122",
+  "red": "RST (pad 122)",
   "black": "RST1.1",
   "expect": "BEEP",
   "face": "F"
@@ -103,7 +103,7 @@
   "title": "GND to RAW",
   "net": "no short",
   "red": "RST1.2",
-  "black": "MCU1.124",
+  "black": "RAW (pad 124)",
   "expect": "OPEN",
   "face": "F"
  },
@@ -112,7 +112,7 @@
   "title": "GND to VCC",
   "net": "no short",
   "red": "RST1.2",
-  "black": "MCU1.121",
+  "black": "VCC (pad 121)",
   "expect": "OPEN",
   "face": "F"
  },
@@ -138,8 +138,8 @@
   "id": 16,
   "title": "RAW to VCC",
   "net": "no short",
-  "red": "MCU1.124",
-  "black": "MCU1.121",
+  "red": "RAW (pad 124)",
+  "black": "VCC (pad 121)",
   "expect": "OPEN",
   "face": "F"
  },
@@ -147,7 +147,7 @@
   "id": 17,
   "title": "RAW to BAT_P",
   "net": "no short",
-  "red": "MCU1.124",
+  "red": "RAW (pad 124)",
   "black": "JST1.1",
   "expect": "OPEN",
   "face": "F"
@@ -163,28 +163,28 @@
  },
  {
   "id": 19,
-  "title": "Matrix column: S4 socket pad 1 (COL1) to controller pad 9",
+  "title": "Matrix column: S4 socket pad 1 (COL1) to controller D7 pin (pad 9)",
   "net": "COL1",
   "red": "S4.1",
-  "black": "MCU1.9",
+  "black": "D7 (pad 9)",
   "expect": "BEEP",
   "face": "B"
  },
  {
   "id": 20,
-  "title": "Matrix row: D4 pad 1 (ROW1) to controller pad 20",
+  "title": "Matrix row: D4 pad 1 (ROW1) to controller F4 pin (pad 20)",
   "net": "ROW1",
   "red": "D4.1",
-  "black": "MCU1.20",
+  "black": "F4 (pad 20)",
   "expect": "BEEP",
   "face": "F"
  },
  {
   "id": 21,
-  "title": "Neighbouring matrix pads, e.g. 9 to 10 (repeat for pairs 9 to 20)",
+  "title": "Neighbouring matrix pins, e.g. D7 to E6 (repeat for every adjacent pair, pads 9 to 20)",
   "net": "no short",
-  "red": "MCU1.9",
-  "black": "MCU1.10",
+  "red": "D7 (pad 9)",
+  "black": "E6 (pad 10)",
   "expect": "OPEN",
   "face": "F"
  }
