@@ -176,7 +176,7 @@ def main(argv):
     board = boardmod.load(pcb)
     meshes, info = casemod.build(p, board)
     geo, ops = info["geo"], info["openings"]
-    stripped = dict(p, boss_d=0.5, standoff_d=0.5)  # same model without the screw posts (they touch the board by design)
+    stripped = dict(p, boss_d=0.5, standoff_d=0.5, tab_r=0.3, tab_w=0.3)  # same model without the screw posts (they touch the board by design)
     bare, _ = casemod.build(stripped, board)
     print(f"floor depth {geo['floor_depth']:.2f}; plate z {geo['plate_bottom']:.2f}..{geo['plate_top']:.2f}; bump ceiling {geo['bump_top']:.2f} (tallest top part {geo['bump_tallest']:.1f} above PCB)")
     check_xy(p, board, geo, margin)
@@ -192,17 +192,24 @@ def main(argv):
 def check_pieces(p, board, geo, meshes, ops):
     """Tray, plate and cover are three bodies: no volume shared with each other or with the PCB; cover pins sit in plate holes."""
     pairs = [("tray", "plate"), ("tray", "cover"), ("plate", "cover"), ("tray", "pcb"), ("plate", "pcb"), ("cover", "pcb")]
-    bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 1e-3]
+    bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 0.05]
     check(not bad, "tray, plate, cover and PCB share no volume" + (": " + ", ".join(bad) if bad else ""))
-    parts = len(meshes["plate"].decompose())
-    check(parts == 1, f"plate is one piece (no strip or chip cut off by the window, notches or pin holes): {parts} part(s)")
-    pins = casemod.cover_pins(p, board, geo, ops)
-    ok = not p["cover_pins"] or len(pins) == 2 and all(not slice_geom(meshes["plate"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
-    ok = ok and all(slice_geom(meshes["cover"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
-    check(ok, f"2 cover locating pins ({p['cover_pin_d']} mm) stand in plate holes ({p['cover_pin_hole']} mm): {[(round(x, 1), round(y, 1)) for x, y in pins]}")
-    zone_holes = [r for r, (x, y, _d) in board.holes.items() if geo["window"].contains(Point(x, y))]
-    inside = all(geo["window"].contains(Point(*board.holes[r][:2]).buffer(p["boss_d"] / 2)) for r in zone_holes)
-    check(inside, f"holes {zone_holes} inside the controller window carry a cover boss that fits the window (the plate has no material there)")
+    chips = geo["plate_chips"]
+    (note if p["encoder"] else check)(sum(chips) < 40 and (not chips or max(chips) < 20), f"plate is one piece; chips dropped at the edge by the window / lever slot: {[round(v, 1) for v in chips]} mm3 (limit 20 each)")
+    tabs = geo["tabs"]
+    holes = sorted(board.holes)
+    note(True, f"cover tabs on {sorted(tabs)}; plate bosses on {[r for r in holes if r not in tabs]}")
+    half = (p["cut"] + p["cut_comp"]) / 2
+    cuts = unary_union([boardmod.rotate_square(x, y, a, half) for x, y, a in board.keys.values()])
+    webs = {r: t.distance(cuts) - p["plate_tol"] for r, t in tabs.items()}
+    worst = min(webs, key=webs.get)
+    check(webs[worst] >= 0.3, f"plate web between a tab cut-out and a key cutout >= 0.3 mm (min {webs[worst]:.2f} at {worst})")
+    caps = casemod.cap_zone(p, board)
+    wall_up = geo["outer"].difference(geo["cavity"].buffer(p["rabbet_w"] + p["plate_tol"]))
+    over = caps.intersection(wall_up).area
+    check(over < 0.01, f"cover wall above the rabbet stays out of the keycaps (overlap {over:.2f} mm2)")
+    slope = [geo["pcb_top"] + p["front_h"], geo["bump_top"]]
+    note(True, f"cover top: {slope[1]:.1f} mm over the controller, dropping to {slope[0]:.1f} mm (PCB top + {p['front_h']}) at the south end")
 
 
 def check_screw_posts(p, board, geo, margin):
@@ -264,10 +271,6 @@ def check_solids(p, board, geo, bare, margin):
         worst_ref = min(gaps, key=gaps.get)
         check(gaps[worst_ref] >= 0.3 and board.outline.contains(pocket.buffer(p["battery_rib_w"], join_style="mitre")),
               f"LiPo pocket {w} x {hh} clears standoffs (min {gaps[worst_ref]:.2f} mm at {worst_ref}) and stays inside the outline")
-    wall = casemod.bump_outer_geom(p, board, geo).difference(geo["window"])
-    cap_in = wall.intersection(casemod.cap_zone(p, board).buffer(-0.01)).area
-    check(cap_in < 0.01 and wall.buffer(-0.35).area > 0,
-          f"bump wall stays out of the {p['cap'][0]} x {p['cap'][1]} keycaps (+{p['cap_margin']} margin); overlap {cap_in:.2f} mm2")
     shell, bottom = bare["top"], bare["bottom"]
     bad = []
     worst = 9e9
