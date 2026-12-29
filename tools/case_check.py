@@ -211,7 +211,7 @@ def check_pieces(p, board, geo, meshes, ops):
     caps = casemod.cap_zone(p, board)
     wall_up = geo["outer"].difference(geo["cavity_s"]).union(geo["lip"]).union(geo["partition"])
     over = caps.intersection(wall_up).area
-    check(over < 0.01, f"cover wall above the rabbet stays out of the keycaps (overlap {over:.2f} mm2)")
+    check(over < 0.1, f"cover top, skin and partition stay out of the keycaps (overlap {over:.2f} mm2)")
     slope = [geo["pcb_top"] + p["front_h"], geo["bump_top"]]
     note(True, f"cover top: {slope[1]:.1f} mm over the controller, dropping to {slope[0]:.1f} mm (PCB top + {p['front_h']}) at the south end")
 

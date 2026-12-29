@@ -64,9 +64,9 @@ PARAMS = {
     "bottom_t": 2.0,
     "ledge_w": 1.0, "plate_tol": 0.2,   # tray: ledge under the PCB edge (the PCB sits on it, tray top = PCB underside); plate-to-cover clearance
     "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
-    "skin_close": 3.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
+    "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
     "fill_tol": 0.15,              # side clearance between the tray wall fillers (under the USB and power openings) and the cover slots
-    "power_bevel_max": 3.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
+    "power_bevel_max": 5.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
     "front_h": 3.0,                # cover top over the PCB top at the front (south end of the slope)
     "tab_over": 0.4,               # tab top above the plate top (keycap skirt is about 0.8 above the plate)
     "tab_w": 3.2, "tab_r": 1.6, "tab_margin": 0.35,   # cover tab (corridor width, boss radius, clear web left in the plate); the holes sit 2.2-2.6 mm from the key cutouts
@@ -393,8 +393,9 @@ def openings(p, board, geo):
     out.append(opening("power", (px + xf) / 2, -py, (lz0 + lz1) / 2, xf - px, slot_w, lz1 - lz0))
     # beveled, smoothed access: hull of the slot section at xf and a section grown by `flare` on both sides and on top at the outer face
     k = (east_out + 1.0 - xf) / max(east_out - xf, 1e-6)        # extend the flare 1 mm past the outer face so the cut leaves a clean edge
-    bev = opening("power_bevel", (xf + east_out + 1.0) / 2, -py, (lz0 + lz1 + flare * k) / 2, east_out + 1.0 - xf, slot_w + 2 * flare * k, lz1 - lz0 + flare * k)
-    bev.update(x0=xf, x1=east_out + 1.0, w0=slot_w, w1=slot_w + 2 * flare * k, z0=lz0, z1=lz1, z1_out=lz1 + flare * k)
+    z_out = min(lz1 + flare * k, geo["bump_top"] - p["roof_t"] - 0.4)   # the top of the flare stays under the flat roof level
+    bev = opening("power_bevel", (xf + east_out + 1.0) / 2, -py, (lz0 + z_out) / 2, east_out + 1.0 - xf, slot_w + 2 * flare * k, z_out - lz0)
+    bev.update(x0=xf, x1=east_out + 1.0, w0=slot_w, w1=slot_w + 2 * flare * k, z0=lz0, z1=lz1, z1_out=z_out)
     out.append(bev)
     if p["encoder"]:
         ex, ey = board.points["ctrl_encoder"]
@@ -542,8 +543,11 @@ def tray_fillers(p, geo, ops):
     """Where the cover has an open-bottom slot for a side opening, the tray wall is brought up to the bottom of the opening (the slot
     shape from z = 0 minus the closed opening), so that the opening outline is complete once the cover is on. Wall region only."""
     wall = prism(flip(geo["outer"].difference(geo["cavity_s"])), -0.1, 40.0)
-    return [(opening_shape(o, 0.0, -p["fill_tol"]) - opening_shape(o, None, 0.0)) ^ wall
-            for o in ops if o["name"] in FILLED]
+    sel = [o for o in ops if o["name"] in FILLED]
+    # all slots together minus all closed openings together: the cable recess does not get the receptacle filler stacked inside it
+    slots = union([opening_shape(o, 0.0, -p["fill_tol"]) for o in sel])
+    closed = union([opening_shape(o, None, 0.0) for o in sel])
+    return [(slots - closed) ^ wall]
 
 
 SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_bevel")
