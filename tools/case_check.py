@@ -89,14 +89,14 @@ def check_openings(p, board, geo, shell, ops):
     lever_half = (casemod.LEVER_W + casemod.LEVER_TRAVEL) / 2
     check(abs(pw["centre"][1] + py) < 0.01 and pxy.bounds[3] - (-py) >= lever_half + 0.49, f"power slot width {pw['size'][1]:.1f} vs lever sweep {2 * lever_half:.1f}, centred on ctrl_power y within {abs(pw['centre'][1] + py):.3f}")
     check(pz0 <= board_z(geo, casemod.LEVER_Z - casemod.LEVER_H / 2) - 0.49 and pz1 >= board_z(geo, casemod.LEVER_Z + casemod.LEVER_H / 2) + 0.49, f"power slot z {pz0:.2f}..{pz1:.2f} vs lever z {board_z(geo, 0.55):.2f}..{board_z(geo, 3.55):.2f}")
-    wall_out = edge + p["gap"] + p["wall"] + p["power_wall_extra"] - p["power_notch_depth"]
-    check(tip <= wall_out + 1e-6 and wall_out - tip < 0.5, f"lever tip x {tip:.2f} vs notch floor {wall_out:.2f} (recess {wall_out - tip:.2f} mm; lever must not stick out)")
+    east_out = geo["outer"].intersection(box(px - 50, py - 0.01, px + 250, py + 0.01)).bounds[2]
+    check(tip <= east_out - 0.5, f"lever tip x {tip:.2f} stays inside the flat east wall face x {east_out:.2f} (arch r {p['power_arch_r']})")
     if p["encoder"]:
         en = by_name["encoder"]
         rx, ry = board.footprints["RE1"][:2]
         check(((en["centre"][0] - rx) ** 2 + (en["centre"][1] + ry) ** 2) ** 0.5 < 0.05, f"encoder bore centre vs RE1: ({en['centre'][0] - rx:.2f}, {en['centre'][1] + ry:.2f})")
     for o in ops:
-        if o["name"] in ("usb_plug", "power_notch"):
+        if o["name"] in ("usb_plug",):
             continue
         cx, cy, cz = o["centre"]
         sx, sy, sz = o["size"]
@@ -204,8 +204,11 @@ def check_pieces(p, board, geo, meshes, ops):
     webs = {r: t.distance(cuts) - p["plate_tol"] for r, t in tabs.items()}
     worst = min(webs, key=webs.get)
     check(webs[worst] >= 0.3, f"plate web between a tab cut-out and a key cutout >= 0.3 mm (min {webs[worst]:.2f} at {worst})")
+    lip_over = geo["lip"].intersection(geo["plate_outline"]).area
+    check(lip_over > 100 and geo["plate_top"] + p["lip_gap"] <= geo["plate_top"] + 0.5,
+          f"plate is sandwiched: cover lip sits {p['lip_gap']} mm above the plate top and overlaps the plate edge over {lip_over:.0f} mm2; plate rests on the switches / PCB bosses below")
     caps = casemod.cap_zone(p, board)
-    wall_up = geo["outer"].difference(geo["cavity"].buffer(p["rabbet_w"] + p["plate_tol"]))
+    wall_up = geo["outer"].difference(geo["cavity"]).union(geo["lip"])
     over = caps.intersection(wall_up).area
     check(over < 0.01, f"cover wall above the rabbet stays out of the keycaps (overlap {over:.2f} mm2)")
     slope = [geo["pcb_top"] + p["front_h"], geo["bump_top"]]

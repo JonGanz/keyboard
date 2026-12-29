@@ -62,7 +62,8 @@ PARAMS = {
     # --- bottom plate
     "bottom_t": 2.0,
     "ledge_w": 1.0, "plate_tol": 0.2,   # tray: ledge under the PCB edge (the PCB sits on it, tray top = PCB underside); plate-to-cover clearance
-    "rabbet_w": 1.2,               # plate edge bearing width in the cover rabbet
+    "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
+    "power_arch_r": 4.0,           # rounded access cutout in the east wall to the power lever (open at the bottom)
     "front_h": 3.0,                # cover top over the PCB top at the front (south end of the slope)
     "tab_over": 0.4,               # tab top above the plate top (keycap skirt is about 0.8 above the plate)
     "tab_w": 3.2, "tab_r": 1.6, "tab_margin": 0.35,   # cover tab (corridor width, boss radius, clear web left in the plate); the holes sit 2.2-2.6 mm from the key cutouts
@@ -304,12 +305,14 @@ def levels(p, board):
     geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8).convex_hull
     geo["plate_top"] = PCB_T + p["plate_seat"]
     geo["plate_bottom"] = geo["plate_top"] - p["plate_t"]
-    geo["plate_outline"] = geo["cavity"].buffer(p["rabbet_w"], quad_segs=8)
+    geo["plate_outline"] = geo["cavity"].buffer(-p["plate_tol"], quad_segs=8)
     zone, tallest = bump_zone(p, board, geo)
     geo["bump_geom"] = zone
     geo["window"] = controller_window(p, board, geo, zone)
     geo["partition"] = geo["window"].buffer(p["skirt"], join_style="mitre").intersection(geo["cavity"]).difference(geo["window"]).difference(cap_zone(p, board))
     geo["tabs"] = cover_tabs(p, board, geo)
+    geo["lip"] = geo["cavity"].difference(geo["cavity"].buffer(-p["lip_w"])).difference(
+        unary_union([geo["window"], geo["partition"]]).buffer(0.3)).difference(cap_zone(p, board))
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -367,16 +370,12 @@ def openings(p, board, geo):
     out.append(opening("reset", rx, -ry, (r0 + r1) / 2, p["reset_hole_d"], p["reset_hole_d"], r1 - r0))
     px, py = board.points["ctrl_power"]
     east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
-    wall_east = east + p["gap"] + p["wall"] + p["power_wall_extra"]
-    slot_w = LEVER_W + LEVER_TRAVEL + 2 * p["power_margin"]
-    slot_x0 = px  # from the pin line outward
-    # the tray, plate and cover are lowered onto the PCB: the slot is open at the top of the tray rim and at the bottom of the plate and cover
+    east_out = geo["outer"].intersection(box(px - 50, py - 0.01, px + 250, py + 0.01)).bounds[2]   # outer wall face at the lever (hull edge)
+    r = p["power_arch_r"]
+    z_top = geo["bump_top"] - p["roof_t"] - 0.4                    # arch top stays under the roof
     lz0 = zt + LEVER_Z - LEVER_H / 2 - p["power_margin"]
-    lz1 = zt + LEVER_Z + LEVER_H / 2 + p["power_margin"]   # lever top + margin: the cover roof stays closed
-    out.append(opening("power", (slot_x0 + wall_east + 1.0) / 2, -py, (lz0 + lz1) / 2, wall_east + 1.0 - slot_x0, slot_w, lz1 - lz0))
-    nz0 = lz0 - 1.5
-    out.append(opening("power_notch", wall_east - p["power_notch_depth"] / 2 + 0.5, -py, (nz0 + lz1) / 2,
-                       p["power_notch_depth"] + 1.0, slot_w + 6.0, lz1 - nz0))
+    # rounded access cutout, open at the bottom (the cover is lowered over the lever); the plate and cover get it from z = -0.1 / the plate underside
+    out.append(opening("power", (px + east_out + 1.0) / 2, -py, (lz0 + z_top) / 2, east_out + 1.0 - px, 2 * r, z_top - lz0))
     if p["encoder"]:
         ex, ey = board.points["ctrl_encoder"]
         out.append(opening("encoder", ex, -ey, geo["bump_top"] - p["roof_t"] / 2, p["encoder_bore_d"], p["encoder_bore_d"], p["roof_t"] + 2.0))
@@ -470,11 +469,12 @@ def controller_window(p, board, geo, zone):
 
 
 
-SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_notch")
+SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power")
 
 
 def open_boxes(ops, names, z_floor=None):
-    """Opening boxes as manifolds; z_floor lowers the bottom face (plate and cover are lowered onto the PCB, so their notches are open at the bottom)."""
+    """Opening boxes as manifolds; z_floor lowers the bottom face (plate and cover are lowered onto the PCB, so their notches are open at
+    the bottom). The 'power' opening is an arch: rectangle below, half round on top (radius = half its width)."""
     out = []
     for o in ops:
         if o["name"] not in names:
@@ -483,37 +483,53 @@ def open_boxes(ops, names, z_floor=None):
         z0, z1 = cz - sz / 2, cz + sz / 2
         if z_floor is not None:
             z0 = min(z0, z_floor)
-        out.append(m3d.Manifold.cube((sx, sy, z1 - z0), False).translate((cx - sx / 2, cy - sy / 2, z0)))
+        if o["name"] == "power":
+            r = sy / 2
+            body = m3d.Manifold.cube((sx, sy, z1 - r - z0), False).translate((cx - sx / 2, cy - sy / 2, z0))
+            drum = m3d.Manifold.cylinder(sx, r, r, 48).rotate((0, 90, 0)).translate((cx - sx / 2, cy, z1 - r))
+            out.append(body + drum)
+        else:
+            out.append(m3d.Manifold.cube((sx, sy, z1 - z0), False).translate((cx - sx / 2, cy - sy / 2, z0)))
     return out
 
 
 def cover_tabs(p, board, geo):
-    """{hole ref: tab polygon (board frame)} for the holes near the PCB edge. The tab is a boss plus a corridor to the nearest feasible
-    point of the PCB edge, so the cover wall carries the screw material; the plate gets a matching cut-out from that side."""
+    """{hole ref: tab polygon (board frame)} for the holes near the PCB edge. A tab is a boss plus a corridor that runs straight out to the
+    first point where its whole width is outside the cavity, plus 1 mm, so it is fully embedded in the cover wall (never ends on a
+    corner of the PCB outline). The plate gets a matching cut-out. Direction: shortest of 72 candidates that stays clear of the key
+    cutouts, the controller parts and the partition walls."""
     half = (p["cut"] + p["cut_comp"]) / 2
     keys = unary_union([boardmod.rotate_square(x, y, a, half) for ref, (x, y, a) in board.keys.items()
                         if not (p["encoder"] and ref == boardmod.T5_REF)]).buffer(p["tab_margin"] + p["plate_tol"])
     tall = unary_union([board.parts[n] for n in ("ctrl_mcu", "ctrl_reset") if n in board.parts] + [power_body(board)]).buffer(0.1)
     obstacles = unary_union([keys, tall])
+    inside = geo["cavity"].buffer(-0.01)
     out = {}
     for ref, (x, y, _d) in sorted(board.holes.items()):
-        edge = geo["cavity"].exterior.distance(Point(x, y))
-        if edge > p["tab_reach"]:
+        if geo["cavity"].exterior.distance(Point(x, y)) > p["tab_reach"]:
             continue
         best = None
-        for deg in range(0, 360, 5):
+        for w, deg in [(w, deg) for w in (p["tab_w"], min(2.8, p["tab_w"]), min(2.4, p["tab_w"])) for deg in range(0, 360, 5)]:
+            if best is not None and w < best[2]:
+                break
             dx, dy = math.cos(math.radians(deg)), math.sin(math.radians(deg))
-            ray = LineString([(x, y), (x + dx * 40, y + dy * 40)]).intersection(geo["cavity"].exterior)
-            if ray.is_empty:
+            nx, ny = -dy, dx
+            t = 0.5
+            while t < 16.0:
+                cx, cy = x + dx * t, y + dy * t
+                seg = LineString([(cx - nx * w / 2, cy - ny * w / 2), (cx + nx * w / 2, cy + ny * w / 2)])
+                if not seg.intersects(inside):
+                    break
+                t += 0.25
+            else:
                 continue
-            near = min(getattr(ray, "geoms", [ray]), key=lambda g: Point(x, y).distance(g))
-            reach = Point(x, y).distance(near) + 1.2
+            reach = t + 1.0
             tab = unary_union([Point(x, y).buffer(p["tab_r"], quad_segs=16),
-                               LineString([(x, y), (x + dx * reach, y + dy * reach)]).buffer(p["tab_w"] / 2, cap_style="flat")])
-            if tab.intersects(obstacles) or tab.distance(board.outline.exterior) < 0 and False:
+                               LineString([(x, y), (x + dx * reach, y + dy * reach)]).buffer(w / 2, cap_style="flat")])
+            if tab.intersects(obstacles):
                 continue
-            if best is None or reach < best[0]:
-                best = (reach, tab)
+            if best is None or w > best[2] or (w == best[2] and reach < best[0]):
+                best = (reach, tab, w)
         if best is None:
             raise SystemExit(f"no cover tab direction for {ref}")
         out[ref] = best[1]
@@ -560,26 +576,28 @@ def slope_trim(p, solid, geo):
 
 
 def cover(p, board, geo, ops):
-    """Cover: perimeter wall (outer outline minus cavity) from the tray top up to a sloped top, the rabbet for the plate edge, tabs
-    holding the screw material of the edge holes, and the controller roof with its partition walls. Printed bottom down."""
+    """Cover: perimeter frame (outer outline minus cavity) from the tray top up to a sloped top, a lip over the plate edge (the plate is
+    sandwiched between it, the PCB switches and the tray), tabs holding the screw material of the edge holes, and the controller roof
+    with its partition walls. Printed bottom down."""
     top = geo["bump_top"]
     cav, win = geo["cavity"], geo["window"]
-    band = prism(flip(geo["outer"].difference(cav)), 0.0, top)
-    rabbet_zone = cav.buffer(p["rabbet_w"] + p["plate_tol"]).difference(cav).intersection(
-        geo["plate_outline"].difference(win).buffer(p["plate_tol"] + 0.01))
-    band = band - prism(flip(rabbet_zone), geo["plate_bottom"], top + 1.0)
-    body = band + prism(flip(geo["partition"]), geo["pcb_top"], top) + prism(flip(win.intersection(cav)), top - p["roof_t"], top)
+    body = prism(flip(geo["outer"].difference(cav)), 0.0, top) + prism(flip(geo["partition"]), geo["pcb_top"], top)
+    body = body + prism(flip(win.intersection(cav)), top - p["roof_t"], top)
+    lip_z0 = geo["plate_top"] + p["lip_gap"]
+    body = body + prism(flip(geo["lip"]), lip_z0, lip_z0 + p["lip_t"])
     tab_top = geo["plate_top"] + p["tab_over"]
     bore = p["boss_hole_d"] if p["fastener"] == "boss" else p["insert_hole_d"]
     depth = min(p["insert_depth"], tab_top - geo["pcb_top"] - p["boss_skin"])
     for ref, tab in geo["tabs"].items():
         x, y, _d = board.holes[ref]
-        body = body + prism(flip(tab.intersection(cav.buffer(1.0))), geo["pcb_top"], tab_top)
+        body = body + prism(flip(tab), geo["pcb_top"], tab_top)
         body = body - cylinder(x, -y, bore / 2, geo["pcb_top"] - 0.1, geo["pcb_top"] + depth)
     body = slope_trim(p, body, geo)
     for b in open_boxes(ops, [o["name"] for o in ops], -0.1):
         body = body - b
     return body
+
+
 def plate_ribs(p, board, geo):
     """Ribs on the plate underside in the webs between the key cutouts; no thickness cost, stop rib_gap above the PCB.
     Kept out of the raised bump (tall parts) and rib_clear away from every cutout (switch body)."""
