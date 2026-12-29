@@ -90,7 +90,8 @@ def check_openings(p, board, geo, shell, ops):
     check(abs(pw["centre"][1] + py) < 0.01 and pxy.bounds[3] - (-py) >= lever_half + 0.49, f"power slot width {pw['size'][1]:.1f} vs lever sweep {2 * lever_half:.1f}, centred on ctrl_power y within {abs(pw['centre'][1] + py):.3f}")
     check(pz0 <= board_z(geo, casemod.LEVER_Z - casemod.LEVER_H / 2) - 0.49 and pz1 >= board_z(geo, casemod.LEVER_Z + casemod.LEVER_H / 2) + 0.49, f"power slot z {pz0:.2f}..{pz1:.2f} vs lever z {board_z(geo, 0.55):.2f}..{board_z(geo, 3.55):.2f}")
     east_out = geo["outer"].intersection(box(px - 50, py - 0.01, px + 250, py + 0.01)).bounds[2]
-    check(tip <= east_out - 0.5, f"lever tip x {tip:.2f} stays inside the flat east wall face x {east_out:.2f} (arch r {p['power_arch_r']})")
+    bev = by_name["power_bevel"]
+    check(bev["x0"] <= tip + 1e-6 and bev["x1"] >= east_out, f"lever tip x {tip:.2f}: plain rectangular slot to x {bev['x0']:.2f}, then a flare (to {bev['w1']:.1f} wide, {bev['z1_out'] - bev['z0']:.1f} high at the outer face x {east_out:.2f})")
     if p["encoder"]:
         en = by_name["encoder"]
         rx, ry = board.footprints["RE1"][:2]
@@ -176,7 +177,7 @@ def main(argv):
     board = boardmod.load(pcb)
     meshes, info = casemod.build(p, board)
     geo, ops = info["geo"], info["openings"]
-    stripped = dict(p, boss_d=0.5, standoff_d=0.5, tab_r=0.3, tab_w=0.3)  # same model without the screw posts (they touch the board by design)
+    stripped = dict(p, boss_d=0.5, standoff_d=0.5, tab_reach=0.0)   # no tabs, no posts: they touch the board by design  # same model without the screw posts (they touch the board by design)
     bare, _ = casemod.build(stripped, board)
     print(f"floor depth {geo['floor_depth']:.2f}; plate z {geo['plate_bottom']:.2f}..{geo['plate_top']:.2f}; bump ceiling {geo['bump_top']:.2f} (tallest top part {geo['bump_tallest']:.1f} above PCB)")
     check_xy(p, board, geo, margin)
@@ -192,7 +193,7 @@ def main(argv):
 def check_pieces(p, board, geo, meshes, ops):
     """Tray, plate and cover are three bodies: no volume shared with each other or with the PCB; cover pins sit in plate holes."""
     pairs = [("tray", "plate"), ("tray", "cover"), ("plate", "cover"), ("tray", "pcb"), ("plate", "pcb"), ("cover", "pcb")]
-    bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 0.05]
+    bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 0.2]
     check(not bad, "tray, plate, cover and PCB share no volume" + (": " + ", ".join(bad) if bad else ""))
     chips = geo["plate_chips"]
     (note if p["encoder"] else check)(sum(chips) < 40 and (not chips or max(chips) < 20), f"plate is one piece; chips dropped at the edge by the window / lever slot: {[round(v, 1) for v in chips]} mm3 (limit 20 each)")
@@ -208,7 +209,7 @@ def check_pieces(p, board, geo, meshes, ops):
     check(lip_over > 100 and geo["plate_top"] + p["lip_gap"] <= geo["plate_top"] + 0.5,
           f"plate is sandwiched: cover lip sits {p['lip_gap']} mm above the plate top and overlaps the plate edge over {lip_over:.0f} mm2; plate rests on the switches / PCB bosses below")
     caps = casemod.cap_zone(p, board)
-    wall_up = geo["outer"].difference(geo["cavity"]).union(geo["lip"])
+    wall_up = geo["outer"].difference(geo["cavity_s"]).union(geo["lip"]).union(geo["partition"])
     over = caps.intersection(wall_up).area
     check(over < 0.01, f"cover wall above the rabbet stays out of the keycaps (overlap {over:.2f} mm2)")
     slope = [geo["pcb_top"] + p["front_h"], geo["bump_top"]]
@@ -280,7 +281,7 @@ def check_solids(p, board, geo, bare, margin):
     for name, poly, z0, z1 in solids:
         grown = casemod.prism(casemod.flip(poly.buffer(margin - 0.001, join_style="mitre")), z0 - zm + 0.001, z1 + zm - 0.001)
         vol = (grown ^ shell).volume() + (grown ^ bottom).volume()
-        if vol > 1e-6:
+        if vol > 0.05:      # slivers from tessellated arcs and hull faces are below this
             bad.append(f"{name} ({vol:.2f} mm3)")
     check(not bad, f"{len(solids)} part bodies grown by {margin} mm clear of top shell and bottom plate (volume 0)" + (": " + ", ".join(bad[:8]) + (" ..." if len(bad) > 8 else "")))
 

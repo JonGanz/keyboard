@@ -49,7 +49,8 @@ PARAMS = {
     "cut": 13.8,                   # Choc v1 plate cutout (13.8 square, Kailh drawing)
     "cut_comp": 0.0,               # added to the cutout for printing tolerance; tune with the fit test
     "roof_t": 1.2,                 # roof thickness of the raised bump over tall parts
-    "skirt": 1.5,                  # bump wall thickness (wanted; trimmed where it would enter a keycap)
+    "skirt": 0.6,                  # partition wall thickness round the controller window; uniform (the gap to the neighbouring keycaps is 0.65 mm), no keycap trimming
+    "wall_smooth": 2.0,            # closing radius for the cover inner wall: fills the small steps of the PCB outline
     "cap": (17.5, 16.5),           # Choc v1 keycap footprint (x, y), owned set; the bump wall may not enter it
     "cap_margin": 0.2,            # extra clearance round each keycap
     "bump_gap": 0.5,               # module / tall part to bump inner wall
@@ -63,7 +64,7 @@ PARAMS = {
     "bottom_t": 2.0,
     "ledge_w": 1.0, "plate_tol": 0.2,   # tray: ledge under the PCB edge (the PCB sits on it, tray top = PCB underside); plate-to-cover clearance
     "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
-    "power_arch_r": 4.0,           # rounded access cutout in the east wall to the power lever (open at the bottom)
+    "power_bevel_max": 3.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
     "front_h": 3.0,                # cover top over the PCB top at the front (south end of the slope)
     "tab_over": 0.4,               # tab top above the plate top (keycap skirt is about 0.8 above the plate)
     "tab_w": 3.2, "tab_r": 1.6, "tab_margin": 0.35,   # cover tab (corridor width, boss radius, clear web left in the plate); the holes sit 2.2-2.6 mm from the key cutouts
@@ -305,13 +306,16 @@ def levels(p, board):
     geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8).convex_hull
     geo["plate_top"] = PCB_T + p["plate_seat"]
     geo["plate_bottom"] = geo["plate_top"] - p["plate_t"]
-    geo["plate_outline"] = geo["cavity"].buffer(-p["plate_tol"], quad_segs=8)
+    geo["cavity_s"] = geo["cavity"].buffer(p["wall_smooth"], quad_segs=16).buffer(-p["wall_smooth"], quad_segs=16)
+    geo["plate_outline"] = geo["cavity_s"].buffer(-p["plate_tol"], quad_segs=8)
     zone, tallest = bump_zone(p, board, geo)
     geo["bump_geom"] = zone
     geo["window"] = controller_window(p, board, geo, zone)
-    geo["partition"] = geo["window"].buffer(p["skirt"], join_style="mitre").intersection(geo["cavity"]).difference(geo["window"]).difference(cap_zone(p, board))
+    geo["partition"] = geo["window"].buffer(p["skirt"], join_style="mitre").intersection(geo["cavity_s"]).difference(geo["window"])
+    if p["trrs"] or p["encoder"] or p["status_led"]:      # wired variants: irregular zone, keep the old keycap trimming
+        geo["partition"] = geo["partition"].difference(cap_zone(p, board))
     geo["tabs"] = cover_tabs(p, board, geo)
-    geo["lip"] = geo["cavity"].difference(geo["cavity"].buffer(-p["lip_w"])).difference(
+    geo["lip"] = geo["cavity_s"].difference(geo["cavity_s"].buffer(-p["lip_w"])).difference(
         unary_union([geo["window"], geo["partition"]]).buffer(0.3)).difference(cap_zone(p, board))
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
@@ -371,11 +375,19 @@ def openings(p, board, geo):
     px, py = board.points["ctrl_power"]
     east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
     east_out = geo["outer"].intersection(box(px - 50, py - 0.01, px + 250, py + 0.01)).bounds[2]   # outer wall face at the lever (hull edge)
-    r = p["power_arch_r"]
-    z_top = geo["bump_top"] - p["roof_t"] - 0.4                    # arch top stays under the roof
     lz0 = zt + LEVER_Z - LEVER_H / 2 - p["power_margin"]
-    # rounded access cutout, open at the bottom (the cover is lowered over the lever); the plate and cover get it from z = -0.1 / the plate underside
-    out.append(opening("power", (px + east_out + 1.0) / 2, -py, (lz0 + z_top) / 2, east_out + 1.0 - px, 2 * r, z_top - lz0))
+    lz1 = zt + LEVER_Z + LEVER_H / 2 + p["power_margin"]
+    slot_w = LEVER_W + LEVER_TRAVEL + 2 * p["power_margin"]
+    tip = east - 1.0 + LEVER_LEN                       # body front 1 mm inside the PCB edge (decision 19), lever 4 mm
+    xf = east                                            # plain rectangular slot up to the PCB edge, then it flares out to the outer wall (4.4 mm long bevel)
+    flare = p["power_bevel_max"]                         # growth on each side and on top, reached at the outer face
+    # rectangular opening for the lever, open at the bottom for the cover and plate (lowered onto the PCB)
+    out.append(opening("power", (px + xf) / 2, -py, (lz0 + lz1) / 2, xf - px, slot_w, lz1 - lz0))
+    # beveled, smoothed access: hull of the slot section at xf and a section grown by `flare` on both sides and on top at the outer face
+    k = (east_out + 1.0 - xf) / max(east_out - xf, 1e-6)        # extend the flare 1 mm past the outer face so the cut leaves a clean edge
+    bev = opening("power_bevel", (xf + east_out + 1.0) / 2, -py, (lz0 + lz1 + flare * k) / 2, east_out + 1.0 - xf, slot_w + 2 * flare * k, lz1 - lz0 + flare * k)
+    bev.update(x0=xf, x1=east_out + 1.0, w0=slot_w, w1=slot_w + 2 * flare * k, z0=lz0, z1=lz1, z1_out=lz1 + flare * k)
+    out.append(bev)
     if p["encoder"]:
         ex, ey = board.points["ctrl_encoder"]
         out.append(opening("encoder", ex, -ey, geo["bump_top"] - p["roof_t"] / 2, p["encoder_bore_d"], p["encoder_bore_d"], p["roof_t"] + 2.0))
@@ -455,9 +467,19 @@ def cap_zone(p, board):
 
 
 def controller_window(p, board, geo, zone):
-    """Plate window = controller zone plus the NE corner of the plate: the USB notch, the power-lever slot and the zone cut that
-    corner off from the rest of the plate, so it would be a loose island; the cover roofs it instead."""
-    x1 = board.parts["ctrl_mcu"].bounds[2] + p["bump_gap"]
+    """Plate window / cover roof footprint. Wireless: a clean L of two rectangles (module block from its west edge to the east wall,
+    plus the power-switch lobe south of it); the NE corner is in it because the USB notch and the lever slot would cut it off from the
+    plate. Variants with more tall parts (TRRS, encoder, LED) keep the rounded zone plus the corner."""
+    cav = geo["cavity_s"]
+    mx0, my0, mx1, my1 = board.parts["ctrl_mcu"].bounds
+    g = p["bump_gap"]
+    cb = cav.bounds
+    if not (p["trrs"] or p["encoder"] or p["status_led"]):
+        pw = power_body(board).bounds
+        a = box(mx0 - g, cb[1] - 1, cb[2] + 1, my1 + g)
+        b = box(pw[0] - g, my1 + g - 0.1, cb[2] + 1, pw[3] + g)
+        return unary_union([a, b]).intersection(cav)
+    x1 = mx1 + g
     lobe = zone.intersection(box(x1 + 0.01, -1e3, 1e3, 1e3))
     if lobe.is_empty:
         return zone
@@ -466,15 +488,22 @@ def controller_window(p, board, geo, zone):
     return unary_union([zone, island]).buffer(0.01).buffer(-0.01)
 
 
+SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_bevel")
 
 
-
-SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power")
+def rounded_section(x, cy, w, zb, ztop, r):
+    """Thin slab at x: rounded rectangle (y centre cy, width w, from zb to ztop), corner radius r, open below: the lower corners sit
+    below zb so the cut runs out through the bottom face. Hull of four discs."""
+    discs = []
+    for yy in (cy - w / 2 + r, cy + w / 2 - r):
+        for zz in (zb - r - 1.0, ztop - r):
+            discs.append(m3d.Manifold.cylinder(0.01, r, r, 32).rotate((0, 90, 0)).translate((x, yy, zz)))
+    return m3d.Manifold.batch_hull(discs)
 
 
 def open_boxes(ops, names, z_floor=None):
     """Opening boxes as manifolds; z_floor lowers the bottom face (plate and cover are lowered onto the PCB, so their notches are open at
-    the bottom). The 'power' opening is an arch: rectangle below, half round on top (radius = half its width)."""
+    the bottom). 'power_bevel' is the flared lever access: hull of two thin slabs (slot section, grown section at the outer face)."""
     out = []
     for o in ops:
         if o["name"] not in names:
@@ -483,11 +512,11 @@ def open_boxes(ops, names, z_floor=None):
         z0, z1 = cz - sz / 2, cz + sz / 2
         if z_floor is not None:
             z0 = min(z0, z_floor)
-        if o["name"] == "power":
-            r = sy / 2
-            body = m3d.Manifold.cube((sx, sy, z1 - r - z0), False).translate((cx - sx / 2, cy - sy / 2, z0))
-            drum = m3d.Manifold.cylinder(sx, r, r, 48).rotate((0, 90, 0)).translate((cx - sx / 2, cy, z1 - r))
-            out.append(body + drum)
+        if o["name"] == "power_bevel":
+            zb = min(o["z0"], z_floor) if z_floor is not None else o["z0"]
+            a = rounded_section(o["x0"], cy, o["w0"], zb, o["z1"], 0.8)
+            b = rounded_section(o["x1"], cy, o["w1"], zb, o["z1_out"], 2.0)
+            out.append(m3d.Manifold.batch_hull([a, b]))
         else:
             out.append(m3d.Manifold.cube((sx, sy, z1 - z0), False).translate((cx - sx / 2, cy - sy / 2, z0)))
     return out
@@ -503,7 +532,7 @@ def cover_tabs(p, board, geo):
                         if not (p["encoder"] and ref == boardmod.T5_REF)]).buffer(p["tab_margin"] + p["plate_tol"])
     tall = unary_union([board.parts[n] for n in ("ctrl_mcu", "ctrl_reset") if n in board.parts] + [power_body(board)]).buffer(0.1)
     obstacles = unary_union([keys, tall])
-    inside = geo["cavity"].buffer(-0.01)
+    inside = geo["cavity_s"].buffer(-0.01)
     out = {}
     for ref, (x, y, _d) in sorted(board.holes.items()):
         if geo["cavity"].exterior.distance(Point(x, y)) > p["tab_reach"]:
@@ -580,7 +609,7 @@ def cover(p, board, geo, ops):
     sandwiched between it, the PCB switches and the tray), tabs holding the screw material of the edge holes, and the controller roof
     with its partition walls. Printed bottom down."""
     top = geo["bump_top"]
-    cav, win = geo["cavity"], geo["window"]
+    cav, win = geo["cavity_s"], geo["window"]
     body = prism(flip(geo["outer"].difference(cav)), 0.0, top) + prism(flip(geo["partition"]), geo["pcb_top"], top)
     body = body + prism(flip(win.intersection(cav)), top - p["roof_t"], top)
     lip_z0 = geo["plate_top"] + p["lip_gap"]

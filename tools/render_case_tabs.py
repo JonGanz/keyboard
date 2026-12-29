@@ -36,6 +36,11 @@ def main(WINDOW=(-20, -90, 145, 55)):
     for ref, (x, y, d) in bd.holes.items():
         s.append(f'<circle cx="{(x - X0) * S:.1f}" cy="{(y - Y0) * S:.1f}" r="{d / 2 * S:.1f}" fill="none" stroke="#a00" stroke-width="2"/><text x="{(x - X0) * S + 14:.0f}" y="{(y - Y0) * S - 8:.0f}" fill="#a00">{ref}</text>')
     s.append(path(geo["window"], fill="#9cf", fill_opacity="0.4", stroke="#06c"))
+    s.append(path(geo["partition"], fill="#333", fill_opacity="0.6"))
+    s.append(path(geo["lip"], fill="#c6e", fill_opacity="0.5"))
+    mx, my = bd.points["ctrl_mcu"]
+    s.append(path(c.box(mx - 8.9, my - 16.5, mx + 8.9, my + 16.5), fill="none", stroke="#06c", stroke_width="2"))
+    s.append(path(c.power_body(bd), fill="#9cf", stroke="#06c"))
     s.append('<text x="8" y="16">Orange: cover tabs. Grey: key cutouts. Dashed green: PCB. Green: cavity. Dashed blue: plate outline. Blue: controller window.</text></svg>')
     svg = os.path.join(HERE, "..", "docs", "img", OUT + ".svg")
     open(svg, "w").write("\n".join(s))
