@@ -45,11 +45,14 @@ PARAMS = {
     "wall": 2.5,                   # wall thickness (research: 2.5 mm)
     "gap": 0.6,                    # PCB edge to cavity wall (check wants >= 0.5)
     "plate_t": 1.3,                # switch plate thickness; research: Choc plate 1.2-1.5 mm at the cutouts (assumed 1.3)
-    "plate_gap": 2.2,              # PCB top to plate underside (assumed 2.2: socket/stem seat, docs/plan.md phase 3 "Choc ~2.2 mm")
+    "plate_seat": 2.0,             # PCB top to plate TOP face (switch shoulder seat); measured on the fit-test print 2026-12-29 (about 2 mm). Plate underside = seat - plate_t
     "cut": 13.8,                   # Choc v1 plate cutout (13.8 square, Kailh drawing)
     "cut_comp": 0.0,               # added to the cutout for printing tolerance; tune with the fit test
     "roof_t": 1.2,                 # roof thickness of the raised bump over tall parts
-    "skirt": 1.5,                  # bump wall thickness
+    "skirt": 1.5,                  # bump wall thickness (wanted; trimmed where it would enter a keycap)
+    "cap": (17.5, 16.5),           # Choc v1 keycap footprint (x, y), owned set; the bump wall may not enter it
+    "cap_margin": 0.2,            # extra clearance round each keycap
+    "bump_gap": 0.5,               # module / tall part to bump inner wall
     "top_clear": 0.3,              # tallest top-face part to bump ceiling
     "floor_clear": 0.3,            # tallest floor-side part to bottom plate
     "plate_ribs": True,            # stiffness at no thickness cost: ribs under the plate in the webs between the key cutouts, stopping rib_gap above the PCB
@@ -215,7 +218,7 @@ def bump_zone(p, board, geo):
         names += ["ctrl_encoder"]
     heights = top_heights(p)
     boxes = [power_body(board) if n == "ctrl_power" else board.parts[n] for n in names]
-    zone = unary_union([b.buffer(0.6, join_style="mitre") for b in boxes])
+    zone = unary_union([b.buffer(p["bump_gap"], join_style="mitre") for b in boxes])
     zone = zone.buffer(3.0, join_style="mitre").buffer(-3.0, join_style="mitre").intersection(geo["cavity"])
     return zone, max(heights[n] for n in names)
 
@@ -273,8 +276,8 @@ def levels(p, board):
     geo["floor_depth"] = deepest + p["floor_clear"] + p["foam"]
     geo["cavity"] = board.outline.buffer(p["gap"], quad_segs=8)
     geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8)
-    geo["plate_bottom"] = PCB_T + p["plate_gap"]
-    geo["plate_top"] = geo["plate_bottom"] + p["plate_t"]
+    geo["plate_top"] = PCB_T + p["plate_seat"]
+    geo["plate_bottom"] = geo["plate_top"] - p["plate_t"]
     zone, tallest = bump_zone(p, board, geo)
     geo["bump_geom"] = zone
     geo["bump_tallest"] = tallest
@@ -336,9 +339,13 @@ def openings(p, board, geo):
     wall_east = east + p["gap"] + p["wall"] + p["power_wall_extra"]
     slot_w = LEVER_W + LEVER_TRAVEL + 2 * p["power_margin"]
     slot_x0 = px  # from the pin line outward
-    out.append(opening("power", (slot_x0 + wall_east + 1.0) / 2, -py, zt + LEVER_Z, wall_east + 1.0 - slot_x0, slot_w, LEVER_H + 2 * p["power_margin"]))
-    out.append(opening("power_notch", wall_east - p["power_notch_depth"] / 2 + 0.5, -py, zt + LEVER_Z,
-                       p["power_notch_depth"] + 1.0, slot_w + 6.0, LEVER_H + 2 * p["power_margin"] + 3.0))
+    # open at the top: the shell is lowered onto the PCB, so the lever slot runs from below the lever up through the roof/wall top
+    lz0 = zt + LEVER_Z - LEVER_H / 2 - p["power_margin"]
+    lz1 = geo["bump_top"] + 1.0
+    out.append(opening("power", (slot_x0 + wall_east + 1.0) / 2, -py, (lz0 + lz1) / 2, wall_east + 1.0 - slot_x0, slot_w, lz1 - lz0))
+    nz0 = lz0 - 1.5
+    out.append(opening("power_notch", wall_east - p["power_notch_depth"] / 2 + 0.5, -py, (nz0 + lz1) / 2,
+                       p["power_notch_depth"] + 1.0, slot_w + 6.0, lz1 - nz0))
     if p["encoder"]:
         ex, ey = board.points["ctrl_encoder"]
         out.append(opening("encoder", ex, -ey, geo["bump_top"] - p["roof_t"] / 2, p["encoder_bore_d"], p["encoder_bore_d"], p["roof_t"] + 2.0))
@@ -409,11 +416,23 @@ def top_heights(p):
     return heights
 
 
+def cap_zone(p, board):
+    """Keycap envelopes (board frame) plus margin; nothing of the bump wall may enter them."""
+    w, h = p["cap"][0] + 2 * p["cap_margin"], p["cap"][1] + 2 * p["cap_margin"]
+    return unary_union([affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -a, origin=(0, 0)), x, y)
+                        for ref, (x, y, a) in board.keys.items()])
+
+
+def bump_outer_geom(p, board, geo):
+    """Bump wall footprint: skirt round the inner zone, trimmed out of the keycap envelopes (wall thins there)."""
+    return geo["bump_geom"].buffer(p["skirt"], join_style="mitre").intersection(geo["outer"]).difference(cap_zone(p, board))
+
+
 def top_shell(p, board, geo):
     """Walls, switch plate, raised bump, bosses, openings. Open at the bottom (bottom plate closes it)."""
     floor_z = -geo["floor_depth"]
     outer, cavity = flip(geo["outer"]), flip(geo["cavity"])
-    bump_outer = flip(geo["bump_geom"].buffer(p["skirt"], join_style="mitre").intersection(geo["outer"]))
+    bump_outer = flip(bump_outer_geom(p, board, geo))
     bump_inner = flip(geo["bump_geom"])
     body = prism(outer, floor_z, geo["plate_top"])
     px, py = board.points["ctrl_power"]

@@ -166,3 +166,5 @@ LED power: SK6812MINI-E draws current even when dark; underglow LEDs go on the n
 - Silk labels differ per face (names of a module fitted on that face): pad 9 reads D7 on F, B1 on B; back-face diagrams use B silk (2026-12-28).
 
 - Extend the fit test with one or two switches → added a two-key strip (S24 over S23) to `fit_window`, so switch fit is checked in the same print (2026-12-28)
+
+- Fit-test print feedback (2026-12-29): (1) plate was too high, switch pins did not reach the PCB: measured about 2 mm from PCB to the plate (switch shoulder seat) → `plate_seat` 2.0 mm PCB top to plate top (was 2.2 to plate underside + 1.3 plate); height over the keys 13.6 → 12.1 mm. (2) controller bump wall hit the keycaps beside/below it → wall trimmed out of the 17.5 x 16.5 cap envelopes (+0.2), inner gap 0.5; thinnest wall about 0.75 mm (`docs/img/case-zones.png`, new check). (3) power lever slot was a closed window, impossible with a shell that lowers onto the PCB → slot open through the top. (4) too many supports (plate and bump at different heights) → split into 3 pieces: proposal pending (2026-12-29).

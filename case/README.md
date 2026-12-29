@@ -16,7 +16,7 @@ tools/render_case.sh          # build/case/{left,right}-{top,bottom}.stl, fit-te
 
 ## Result (defaults: wireless nice!nano, left)
 
-Outer 151.1 x 124.8 mm. Height 14.0 mm over the keys (bottom plate 2.4 + floor depth 6.5 + PCB 1.6 + plate 3.5), 18.5 mm over the raised controller bump (superseded by the low-profile numbers below); Choc stem and keycap come on top. Wired Pro Micro (TRRS, encoder, underglow, strip header): floor depth 9.0 (strip header), 16.5 / 23.0 mm. Floor depth = tallest floor-side part (LiPo stack 2.5 diode + 3.0 cell + 0.5 swell = 6.0, JST 6.0) + 0.5.
+Outer 151.1 x 124.8 mm. Height 12.1 mm over the keys now (bottom plate 2.0 + floor depth 6.5 + PCB 1.6 + plate seat 2.0; was 14.0 before the 2026-12-29 fit-test fix), 18.5 mm over the raised controller bump (superseded by the low-profile numbers below); Choc stem and keycap come on top. Wired Pro Micro (TRRS, encoder, underglow, strip header): floor depth 9.0 (strip header), 16.5 / 23.0 mm. Floor depth = tallest floor-side part (LiPo stack 2.5 diode + 3.0 cell + 0.5 swell = 6.0, JST 6.0) + 0.5.
 
 ## Print
 

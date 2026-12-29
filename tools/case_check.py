@@ -247,6 +247,10 @@ def check_solids(p, board, geo, bare, margin):
         worst_ref = min(gaps, key=gaps.get)
         check(gaps[worst_ref] >= 0.3 and board.outline.contains(pocket.buffer(p["battery_rib_w"], join_style="mitre")),
               f"LiPo pocket {w} x {hh} clears standoffs (min {gaps[worst_ref]:.2f} mm at {worst_ref}) and stays inside the outline")
+    wall = casemod.bump_outer_geom(p, board, geo).difference(geo["bump_geom"])
+    cap_in = wall.intersection(casemod.cap_zone(p, board).buffer(-0.01)).area
+    check(cap_in < 0.01 and wall.buffer(-0.35).area > 0,
+          f"bump wall stays out of the {p['cap'][0]} x {p['cap'][1]} keycaps (+{p['cap_margin']} margin); overlap {cap_in:.2f} mm2")
     shell, bottom = bare["top"], bare["bottom"]
     bad = []
     worst = 9e9
