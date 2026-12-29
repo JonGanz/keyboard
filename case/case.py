@@ -104,7 +104,7 @@ PARAMS = {
     "tent": "none",                # none only: tenting is external
     # --- fit-test window (KiCad frame x0, y0, x1, y1): controller north edge + east strip
     # plus a two-key strip (S24 over S23, 19.05 pitch) so switch / plate cutout fit is checked in the same print
-    "fit_window": [(100.0, -78.0, 142.0, -34.0), (85.0, -70.5, 105.4, -30.0)],
+    "fit_window": [(85.6, -78.0, 142.0, 50.0), (76.0, 5.0, 85.6, 50.0)],   # column west of the controller and everything east of it, plus the thumb key at its south-west
 }
 
 # Heights above the PCB TOP face (z = pcb_t), part -> (mm, source). ASSUMED unless a source is named.
