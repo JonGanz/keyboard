@@ -64,6 +64,8 @@ PARAMS = {
     "bottom_t": 2.0,
     "ledge_w": 1.0, "plate_tol": 0.2,   # tray: ledge under the PCB edge (the PCB sits on it, tray top = PCB underside); plate-to-cover clearance
     "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
+    "skin_close": 3.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
+    "fill_tol": 0.15,              # side clearance between the tray wall fillers (under the USB and power openings) and the cover slots
     "power_bevel_max": 3.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
     "front_h": 3.0,                # cover top over the PCB top at the front (south end of the slope)
     "tab_over": 0.4,               # tab top above the plate top (keycap skirt is about 0.8 above the plate)
@@ -219,6 +221,7 @@ def tray(p, board, geo, ops):
     frame = battery_frame(p, board, floor_z)
     if frame is not None:
         parts.append(frame)
+    parts.extend(tray_fillers(p, geo, ops))
     return union(parts) - union(cuts)
 
 
@@ -315,8 +318,10 @@ def levels(p, board):
     if p["trrs"] or p["encoder"] or p["status_led"]:      # wired variants: irregular zone, keep the old keycap trimming
         geo["partition"] = geo["partition"].difference(cap_zone(p, board))
     geo["tabs"] = cover_tabs(p, board, geo)
-    geo["lip"] = geo["cavity_s"].difference(geo["cavity_s"].buffer(-p["lip_w"])).difference(
-        unary_union([geo["window"], geo["partition"]]).buffer(0.3)).difference(cap_zone(p, board))
+    # the cover top covers everything inside the walls except the keycaps (closed up over the gaps between them), the controller window
+    # and its partition: the opening hugs the keys, not the PCB outline. "lip" is that skin; the plate edge is under it.
+    geo["opening"] = cap_zone(p, board).buffer(p["skin_close"], quad_segs=16).buffer(-p["skin_close"], quad_segs=16)
+    geo["lip"] = geo["cavity_s"].difference(geo["opening"]).difference(geo["window"])
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -346,9 +351,12 @@ def main(argv):
     print(f"M2 screw length about {screw_length(p, geo):.1f} mm")
 
 
-def opening(name, cx, cy, cz, sx, sy, sz):
-    """Named box opening in the model frame (centre + size)."""
-    return {"name": name, "centre": (cx, cy, cz), "size": (sx, sy, sz)}
+def opening(name, cx, cy, cz, sx, sy, sz, kind="box", r=None):
+    """Named opening in the model frame (centre + size of its bounding box; kind box or stadium, corner radius r, default full round)."""
+    o = {"name": name, "centre": (cx, cy, cz), "size": (sx, sy, sz), "kind": kind}
+    if r is not None:
+        o["r"] = r
+    return o
 
 
 def openings(p, board, geo):
@@ -362,8 +370,8 @@ def openings(p, board, geo):
     header = mcu_header(p)
     usb_z = zt + header - usb_h / 2  # module is turned over: receptacle hangs below the module underside
     depth = wall_out + 1.0 - (north - 2.0)
-    out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"]))
-    out.append(opening("usb_plug", mx, wall_out - p["plug_recess"] / 2 + 0.5, usb_z, plug_w, p["plug_recess"] + 1.0, plug_h))
+    out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"], "stadium", None if p["controller"] == "nice_nano" else 0.4))
+    out.append(opening("usb_plug", mx, wall_out - p["plug_recess"] / 2 + 0.5, usb_z, plug_w, p["plug_recess"] + 1.0, plug_h, "stadium", None if p["controller"] == "nice_nano" else 1.5))
     if p["trrs"]:
         tx, _ = board.points["ctrl_trrs"]
         tn = -board.footprints["TRRS1"][1]
@@ -488,38 +496,57 @@ def controller_window(p, board, geo, zone):
     return unary_union([zone, island]).buffer(0.01).buffer(-0.01)
 
 
-SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_bevel")
-
-
 def rounded_section(x, cy, w, zb, ztop, r):
-    """Thin slab at x: rounded rectangle (y centre cy, width w, from zb to ztop), corner radius r, open below: the lower corners sit
-    below zb so the cut runs out through the bottom face. Hull of four discs."""
-    discs = []
+    """Thin slab at x: rectangle (y centre cy, width w, from zb to ztop), flat bottom, top corners rounded with radius r."""
+    parts = [m3d.Manifold.cube((0.01, w, 0.01), False).translate((x, cy - w / 2, zb))]
     for yy in (cy - w / 2 + r, cy + w / 2 - r):
-        for zz in (zb - r - 1.0, ztop - r):
-            discs.append(m3d.Manifold.cylinder(0.01, r, r, 32).rotate((0, 90, 0)).translate((x, yy, zz)))
-    return m3d.Manifold.batch_hull(discs)
+        parts.append(m3d.Manifold.cylinder(0.01, r, r, 32).rotate((0, 90, 0)).translate((x, yy, ztop - r)))
+    return m3d.Manifold.batch_hull(parts)
+
+
+def opening_shape(o, z_floor=None, g=0.0):
+    """Manifold of one opening. z_floor lowers the bottom to that z (open-bottom slot: the cover and plate are lowered onto the PCB);
+    None gives the closed shape. g grows (negative: shrinks) the width. Kinds: box; stadium (USB-C: width x height, ends round, axis y);
+    the power bevel (hull of two sections: the slot at the PCB edge and a larger rounded one at the outer face)."""
+    (cx, cy, cz), (sx, sy, sz) = o["centre"], o["size"]
+    z0, z1 = cz - sz / 2, cz + sz / 2
+    kind = o.get("kind", "box")
+    if kind == "stadium":
+        r, w = min(o.get("r", sz / 2), sz / 2), sx + 2 * g
+        cyl = lambda x, z: m3d.Manifold.cylinder(sy, r, r, 48).rotate((-90, 0, 0)).translate((x, cy - sy / 2, z))
+        xs = (cx - (w / 2 - r), cx + (w / 2 - r))
+        body = m3d.Manifold.batch_hull([cyl(x, z) for x in xs for z in (z0 + r, z1 - r)])
+        if z_floor is not None and z_floor < z0 + r:
+            body = body + m3d.Manifold.cube((w, sy, z0 + r - z_floor), False).translate((cx - w / 2, cy - sy / 2, z_floor))
+        return body
+    if o["name"] == "power_bevel":
+        zb = o["z0"] if z_floor is None else min(o["z0"], z_floor)
+        a = rounded_section(o["x0"], cy, o["w0"] + 2 * g, zb, o["z1"], 0.8)
+        b = rounded_section(o["x1"], cy, o["w1"] + 2 * g, zb, o["z1_out"], 2.0)
+        return m3d.Manifold.batch_hull([a, b])
+    if z_floor is not None:
+        z0 = min(z0, z_floor)
+    w = sy + 2 * g if o["name"] == "power" else sy
+    return m3d.Manifold.cube((sx, w, z1 - z0), False).translate((cx - sx / 2, cy - w / 2, z0))
 
 
 def open_boxes(ops, names, z_floor=None):
-    """Opening boxes as manifolds; z_floor lowers the bottom face (plate and cover are lowered onto the PCB, so their notches are open at
-    the bottom). 'power_bevel' is the flared lever access: hull of two thin slabs (slot section, grown section at the outer face)."""
-    out = []
-    for o in ops:
-        if o["name"] not in names:
-            continue
-        (cx, cy, cz), (sx, sy, sz) = o["centre"], o["size"]
-        z0, z1 = cz - sz / 2, cz + sz / 2
-        if z_floor is not None:
-            z0 = min(z0, z_floor)
-        if o["name"] == "power_bevel":
-            zb = min(o["z0"], z_floor) if z_floor is not None else o["z0"]
-            a = rounded_section(o["x0"], cy, o["w0"], zb, o["z1"], 0.8)
-            b = rounded_section(o["x1"], cy, o["w1"], zb, o["z1_out"], 2.0)
-            out.append(m3d.Manifold.batch_hull([a, b]))
-        else:
-            out.append(m3d.Manifold.cube((sx, sy, z1 - z0), False).translate((cx - sx / 2, cy - sy / 2, z0)))
-    return out
+    """Opening shapes as manifolds (see opening_shape)."""
+    return [opening_shape(o, z_floor) for o in ops if o["name"] in names]
+
+
+FILLED = ("usb", "usb_plug", "trrs", "power", "power_bevel")
+
+
+def tray_fillers(p, geo, ops):
+    """Where the cover has an open-bottom slot for a side opening, the tray wall is brought up to the bottom of the opening (the slot
+    shape from z = 0 minus the closed opening), so that the opening outline is complete once the cover is on. Wall region only."""
+    wall = prism(flip(geo["outer"].difference(geo["cavity_s"])), -0.1, 40.0)
+    return [(opening_shape(o, 0.0, -p["fill_tol"]) - opening_shape(o, None, 0.0)) ^ wall
+            for o in ops if o["name"] in FILLED]
+
+
+SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_bevel")
 
 
 def cover_tabs(p, board, geo):
@@ -613,7 +640,7 @@ def cover(p, board, geo, ops):
     body = prism(flip(geo["outer"].difference(cav)), 0.0, top) + prism(flip(geo["partition"]), geo["pcb_top"], top)
     body = body + prism(flip(win.intersection(cav)), top - p["roof_t"], top)
     lip_z0 = geo["plate_top"] + p["lip_gap"]
-    body = body + prism(flip(geo["lip"]), lip_z0, lip_z0 + p["lip_t"])
+    body = body + prism(flip(geo["lip"]), lip_z0, top)
     tab_top = geo["plate_top"] + p["tab_over"]
     bore = p["boss_hole_d"] if p["fastener"] == "boss" else p["insert_hole_d"]
     depth = min(p["insert_depth"], tab_top - geo["pcb_top"] - p["boss_skin"])
