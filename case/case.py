@@ -63,6 +63,7 @@ PARAMS = {
     "bottom_t": 2.0,
     "ledge_w": 1.2, "plate_tol": 0.2,   # three-piece case: tray wall ledge that carries the plate, plate-to-rim clearance
     "boss_skin": 0.3,              # plastic left over the blind pilot of a plate boss (top face)
+    "cover_pins": False,           # off: the only plate left under the cover wall is too narrow for a hole (it cut a strip off, user print 2026-12-29)
     "cover_pin_d": 1.0, "cover_pin_h": 1.0, "cover_pin_hole": 1.4,   # two locating pins under the controller cover wall, holes through the plate
     "fastener": "boss",            # boss: M2 self-tapping into printed boss | insert: M2 heat-set insert in the boss
     "boss_d": 3.6,                 # top boss OD; limited by the 2.0 mm hole keep-out radius of the PCB
@@ -487,10 +488,16 @@ def open_boxes(ops, names, z_floor=None):
 
 def cover_pins(p, board, geo, ops):
     """Two locating pin positions (board frame) on the thick parts of the cover wall, far apart, clear of the openings."""
+    if not p["cover_pins"]:
+        return []
     wall = bump_outer_geom(p, board, geo).difference(geo["window"])
     bad = unary_union([box(o["centre"][0] - o["size"][0] / 2 - 2.0, -o["centre"][1] - o["size"][1] / 2 - 2.0, o["centre"][0] + o["size"][0] / 2 + 2.0, -o["centre"][1] + o["size"][1] / 2 + 2.0)
                        for o in ops if o["name"] in SIDE_OPENINGS])
-    area = wall.buffer(-(p["cover_pin_hole"] / 2 + 0.15)).intersection(geo["plate_outline"].buffer(-0.8)).difference(bad)
+    half = (p["cut"] + p["cut_comp"]) / 2
+    cuts = unary_union([boardmod.rotate_square(x, y, a, half) for ref, (x, y, a) in board.keys.items()])
+    material = geo["plate_outline"].difference(geo["window"]).difference(cuts).difference(bad)
+    # the hole must leave >= 1.0 mm of plate all round it, or it cuts a strip of the plate off (user print 2026-12-29)
+    area = wall.intersection(material.buffer(-(p["cover_pin_hole"] / 2 + 1.0)))
     pts = []
     for g in getattr(area, "geoms", [area]):
         pts += [Point(c) for c in g.exterior.coords] if not g.is_empty else []

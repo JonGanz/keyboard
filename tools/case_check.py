@@ -194,8 +194,10 @@ def check_pieces(p, board, geo, meshes, ops):
     pairs = [("tray", "plate"), ("tray", "cover"), ("plate", "cover"), ("tray", "pcb"), ("plate", "pcb"), ("cover", "pcb")]
     bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 1e-3]
     check(not bad, "tray, plate, cover and PCB share no volume" + (": " + ", ".join(bad) if bad else ""))
+    parts = len(meshes["plate"].decompose())
+    check(parts == 1, f"plate is one piece (no strip or chip cut off by the window, notches or pin holes): {parts} part(s)")
     pins = casemod.cover_pins(p, board, geo, ops)
-    ok = len(pins) == 2 and all(not slice_geom(meshes["plate"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
+    ok = not p["cover_pins"] or len(pins) == 2 and all(not slice_geom(meshes["plate"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
     ok = ok and all(slice_geom(meshes["cover"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
     check(ok, f"2 cover locating pins ({p['cover_pin_d']} mm) stand in plate holes ({p['cover_pin_hole']} mm): {[(round(x, 1), round(y, 1)) for x, y in pins]}")
     zone_holes = [r for r, (x, y, _d) in board.holes.items() if geo["window"].contains(Point(x, y))]
