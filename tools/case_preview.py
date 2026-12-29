@@ -14,7 +14,7 @@ import sys
 
 import numpy as np
 
-COLORS = {"top": (0.30, 0.52, 0.80), "bottom": (0.85, 0.55, 0.20)}
+COLORS = {"top": (0.30, 0.52, 0.80), "bottom": (0.85, 0.55, 0.20), "tray": (0.85, 0.55, 0.20), "plate": (0.30, 0.52, 0.80), "cover": (0.35, 0.70, 0.45)}
 LIGHT = np.array([-0.4, -0.5, 0.75])
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 PX_PER_MM = 6.0
@@ -102,23 +102,24 @@ def write_view(path, panels):
 
 def main(stl_dir, img_dir, args):
     side = args[args.index("--side") + 1] if "--side" in args else "left"
-    paths = {k: os.path.join(stl_dir, f"{side}-{k}.stl") for k in ("top", "bottom")}
+    paths = {k: os.path.join(stl_dir, f"{side}-{k}.stl") for k in ("tray", "plate", "cover")}
     for path in paths.values():
         if not os.path.isfile(path):
             raise SystemExit(f"missing {path}; run case/case.py first")
     os.makedirs(img_dir, exist_ok=True)
-    top, bottom = read_stl(paths["top"]), read_stl(paths["bottom"])
+    tray, plate, cover = (read_stl(paths[k]) for k in ("tray", "plate", "cover"))
     az = 20 if side == "left" else -20
-    write_view(os.path.join(img_dir, "case-top"), [([(top, COLORS["top"], 0), (bottom, COLORS["bottom"], 0)], az, 40, f"{side} case, assembled, from above")])
+    asm = lambda dz=(0, 0, 0): [(tray, COLORS["tray"], dz[0]), (plate, COLORS["plate"], dz[1]), (cover, COLORS["cover"], dz[2])]  # noqa: E731
+    write_view(os.path.join(img_dir, "case-top"), [(asm(), az, 40, f"{side} case, assembled, from above")])
     write_view(os.path.join(img_dir, "case-bottom"), [
-        ([(bottom, COLORS["bottom"], 0)], az, 45, "bottom plate, inside (standoffs, battery ribs)"),
-        ([(top, COLORS["top"], 0), (bottom, COLORS["bottom"], 0)], az, -40, "assembled, from below")])
-    write_view(os.path.join(img_dir, "case-exploded"), [([(top, COLORS["top"], 30), (bottom, COLORS["bottom"], -30)], az, 30, f"{side} case, exploded (top shell, PCB gap, bottom plate)")])
-    fit = os.path.join(stl_dir, f"fit-test-{side}.stl")
-    if os.path.isfile(fit):
-        write_view(os.path.join(img_dir, "case-fit-test"), [
-            ([(read_stl(fit), COLORS["top"], 0)], az + 160, 35, "fit test slice, from the north-east"),
-            ([(read_stl(fit), COLORS["top"], 0)], az, -45, "fit test slice, from below")])
+        ([(tray, COLORS["tray"], 0)], az, 45, "tray, inside (standoffs, battery ribs, rim)"),
+        (asm(), az, -40, "assembled, from below")])
+    write_view(os.path.join(img_dir, "case-exploded"), [(asm((-30, 12, 36)), az, 30, f"{side} case, exploded (tray, PCB gap, plate, cover)")])
+    fits = [os.path.join(stl_dir, f"fit-test-{side}-{k}.stl") for k in ("tray", "plate", "cover")]
+    if all(os.path.isfile(f) for f in fits):
+        parts = [(read_stl(f), COLORS[k], z) for f, k, z in zip(fits, ("tray", "plate", "cover"), (-30, 12, 36))]
+        write_view(os.path.join(img_dir, "case-fit-test"), [(parts, az + 160, 35, "fit test slices (tray, plate, cover), from the north-east"),
+                                                            (parts, az, -45, "fit test slices, from below")])
 
 
 if __name__ == "__main__":

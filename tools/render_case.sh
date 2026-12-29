@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=.venv/bin/python
-WIRED=(--controller pro_micro --trrs true --encoder true --underglow true --strip_header true)
+WIRED=(--floor_trim 0 --controller pro_micro --trrs true --encoder true --underglow true --strip_header true)
 $PY case/case.py --out build/case "$@"
 $PY case/case.py --out build/case/wired "${WIRED[@]}" "$@"
 $PY tools/case_check.py "$@"

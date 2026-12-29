@@ -4,7 +4,7 @@ Why Python and not OpenSCAD: openscad is not installed here (no sudo), so the mo
 like tools/footprint_print_stl.py. Every parameter is in PARAMS below; override on the command line: --name value.
 
 Usage: .venv/bin/python case/case.py [--out build/case] [--pcb build/route/main-routed.kicad_pcb] [--param value ...]
-Writes {left,right}-{top,bottom}.stl and fit-test-{left,right}.stl, and prints the size summary.
+Writes {left,right}-{tray,plate,cover}.stl and fit-test-{left,right}-{tray,plate,cover}.stl, and prints the size summary.
 
 Frame: model x = KiCad x, model y = -KiCad y (north is +y), z up; z = 0 is the PCB underside, the PCB occupies
 z 0..pcb_t, keys point +z. Bottom plate below z = -floor_depth.
@@ -55,15 +55,18 @@ PARAMS = {
     "bump_gap": 0.5,               # module / tall part to bump inner wall
     "top_clear": 0.3,              # tallest top-face part to bump ceiling
     "floor_clear": 0.3,            # tallest floor-side part to bottom plate
+    "floor_trim": 0.8,             # user 2026-12-29: about 0.8 mm of spare room under the PCB; taken off the floor depth (the assumed part heights are the pessimistic side)
     "plate_ribs": True,            # stiffness at no thickness cost: ribs under the plate in the webs between the key cutouts, stopping rib_gap above the PCB
     "rib_gap": 0.2, "rib_clear": 0.5,   # rib to PCB top face; rib to key cutout edge
     "foam": 0.0,                   # extra depth for 1-2 mm foam under the PCB (research); 0 = none, adds to floor depth
     # --- bottom plate
     "bottom_t": 2.0,
-    "lip_w": 1.2, "lip_h": 1.2, "lip_tol": 0.25,   # locating lip that drops inside the cavity wall
+    "ledge_w": 1.2, "plate_tol": 0.2,   # three-piece case: tray wall ledge that carries the plate, plate-to-rim clearance
+    "boss_skin": 0.3,              # plastic left over the blind pilot of a plate boss (top face)
+    "cover_pin_d": 1.0, "cover_pin_h": 1.0, "cover_pin_hole": 1.4,   # two locating pins under the controller cover wall, holes through the plate
     "fastener": "boss",            # boss: M2 self-tapping into printed boss | insert: M2 heat-set insert in the boss
     "boss_d": 3.6,                 # top boss OD; limited by the 2.0 mm hole keep-out radius of the PCB
-    "boss_hole_d": 1.7,            # printed pilot hole for M2
+    "boss_hole_d": 1.5,            # printed pilot hole for M2 (was 1.7: screws did not grip, 2026-12-29)
     "insert_hole_d": 3.0,          # heat-set insert bore (assumed M2 short insert, OD 3.2: wall only 0.3-0.4 mm, see README)
     "insert_depth": 3.0,           # insert / pilot depth from the PCB top face up
     "standoff_d": 3.6,             # bottom plate standoff OD
@@ -73,7 +76,7 @@ PARAMS = {
     "battery_offset": (-2.6, 0.0), # shift of the LiPo pocket from ctrl_battery (x, y in board frame); keeps the 65.5 mm cell off the MH5 standoff
     "battery_swell": 0.3,          # allowance over the measured cell
     "battery_rib_h": 2.0, "battery_rib_w": 1.2, "battery_gap": 0.5,
-    "battery_lead_side": "east",   # cell end the leads leave (ASSUMED, unknown): cable gap in the rib frame
+    "battery_lead_side": "north_east",  # where the leads leave: north_east (wire out of the north rib at the east end, user 2026-12-29) | east | west
     "battery_cable_w": 8.0,
     # --- openings
     "usb_tol": 1.0,                # receptacle opening = receptacle + this
@@ -93,7 +96,7 @@ PARAMS = {
     "tent": "none",                # none only: tenting is external
     # --- fit-test window (KiCad frame x0, y0, x1, y1): controller north edge + east strip
     # plus a two-key strip (S24 over S23, 19.05 pitch) so switch / plate cutout fit is checked in the same print
-    "fit_window": [(100.0, -78.0, 142.0, -39.0), (85.0, -70.5, 105.4, -30.0)],
+    "fit_window": [(100.0, -78.0, 142.0, -34.0), (85.0, -70.5, 105.4, -30.0)],
 }
 
 # Heights above the PCB TOP face (z = pcb_t), part -> (mm, source). ASSUMED unless a source is named.
@@ -156,55 +159,75 @@ def battery_frame(p, board, floor_z):
     cx, cy = battery_centre(p, board)
     inner = box(cx - w / 2 - p["battery_gap"], cy - h / 2 - p["battery_gap"], cx + w / 2 + p["battery_gap"], cy + h / 2 + p["battery_gap"])
     ribs = inner.buffer(p["battery_rib_w"], join_style="mitre").difference(inner)
-    side = {"east": (1, 0), "west": (-1, 0)}.get(p["battery_lead_side"])
-    if side is None:
-        raise SystemExit("battery_lead_side must be east or west")
-    gx = cx + side[0] * (w / 2 + p["battery_gap"] + p["battery_rib_w"] / 2)
-    ribs = ribs.difference(box(gx - 3, cy - p["battery_cable_w"] / 2, gx + 3, cy + p["battery_cable_w"] / 2))
+    cw = p["battery_cable_w"]
+    if p["battery_lead_side"] == "north_east":
+        gx = cx + w / 2 - cw / 2 - 1.0      # 1 mm in from the east end, wire leaves north
+        gy = cy - h / 2 - p["battery_gap"] - p["battery_rib_w"] / 2
+        ribs = ribs.difference(box(gx - cw / 2, gy - 3, gx + cw / 2, gy + 3))
+    else:
+        side = {"east": (1, 0), "west": (-1, 0)}.get(p["battery_lead_side"])
+        if side is None:
+            raise SystemExit("battery_lead_side must be north_east, east or west")
+        gx = cx + side[0] * (w / 2 + p["battery_gap"] + p["battery_rib_w"] / 2)
+        ribs = ribs.difference(box(gx - 3, cy - cw / 2, gx + 3, cy + cw / 2))
     return prism(flip(ribs), floor_z, floor_z + p["battery_rib_h"])
 
 
-def boss_solid(p, board, geo):
-    """Top-shell bosses on the PCB top face, pilot / insert holes left open (cut by the caller)."""
+def boss_solid(p, board, geo, zone):
+    """Bosses on the PCB top face and their pilot bores. zone=False: plate bosses (holes outside the controller zone, up to the
+    plate top, blind pilot); zone=True: cover bosses (hang from the cover roof, deeper pilot). Pilot depth of a plate boss is
+    plate_seat - boss_skin, the physical limit (the plate top is the switch seat)."""
     parts, holes = [], []
     bore = p["boss_hole_d"] if p["fastener"] == "boss" else p["insert_hole_d"]
     for ref, (x, y, _d) in sorted(board.holes.items()):
-        top = geo["bump_top"] - p["roof_t"] - 0.01 if geo["bump_geom"].contains(Point(x, y)) else geo["plate_top"] - 0.01
+        if geo["window"].contains(Point(x, y)) != zone:
+            continue
+        top = geo["bump_top"] - p["roof_t"] + 0.01 if zone else geo["plate_top"] - 0.01
+        depth = p["insert_depth"] if zone else min(p["insert_depth"], geo["plate_top"] - geo["pcb_top"] - p["boss_skin"])
         parts.append(cylinder(x, -y, p["boss_d"] / 2, geo["pcb_top"], top))
-        holes.append(cylinder(x, -y, bore / 2, geo["pcb_top"] - 0.1, geo["pcb_top"] + p["insert_depth"]))
+        holes.append(cylinder(x, -y, bore / 2, geo["pcb_top"] - 0.1, geo["pcb_top"] + depth))
     return union(parts), union(holes)
 
 
-def bottom_plate(p, board, geo):
-    """Removable floor: plate, locating lip, standoffs under the 7 holes, battery rib frame; screws enter from below."""
+def tray(p, board, geo, ops):
+    """Floor + walls: floor with standoffs under the 7 holes and the battery ribs, walls to the ledge that carries the plate
+    and a rim round it. Printed floor down, no supports. Side openings are open at the top (the PCB drops in from above)."""
     floor_z = -geo["floor_depth"]
-    plate = prism(flip(geo["outer"]), floor_z - p["bottom_t"], floor_z)
-    lip = geo["cavity"].buffer(-p["lip_tol"]).difference(geo["cavity"].buffer(-p["lip_tol"] - p["lip_w"]))
-    parts = [plate, prism(flip(lip), floor_z, floor_z + p["lip_h"])]
+    z_bot = floor_z - p["bottom_t"]
+    px, py = board.points["ctrl_power"]
+    east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
+    bulge = flip(box(east + p["gap"] + p["wall"] - 1.0, py - 6.0, east + p["gap"] + p["wall"] + p["power_wall_extra"], py + 6.0))
+    body = prism(flip(geo["outer"]), z_bot, geo["plate_top"]) + prism(bulge, z_bot, geo["plate_top"])
+    void = prism(flip(geo["cavity"]), floor_z, geo["plate_bottom"] + 0.01) + prism(flip(geo["rim_in"]), geo["plate_bottom"], geo["plate_top"] + 1.0)
+    parts = [body - void]
     cuts = []
     for ref, (x, y, _d) in sorted(board.holes.items()):
-        parts.append(cylinder(x, -y, p["standoff_d"] / 2, floor_z, 0.0))
-        cuts.append(cylinder(x, -y, p["screw_d"] / 2, floor_z - p["bottom_t"] - 0.1, 0.1))
-        cuts.append(cylinder(x, -y, p["head_d"] / 2, floor_z - p["bottom_t"] - 0.1, floor_z - p["bottom_t"] + p["head_h"]))
+        parts.append(cylinder(x, -y, p["standoff_d"] / 2, floor_z - 0.01, 0.0))
+        cuts.append(cylinder(x, -y, p["screw_d"] / 2, z_bot - 0.1, 0.1))
+        cuts.append(cylinder(x, -y, p["head_d"] / 2, z_bot - 0.1, z_bot + p["head_h"]))
     if p["mount"] == "magnet":
-        face = floor_z - p["bottom_t"]
+        face = z_bot
         for x, y in mount_spots(p, board, geo):
             cuts.append(cylinder(x, -y, p["magnet_d"] / 2 + p["magnet_tol"], face - 0.1, face + p["magnet_h"]))
             cuts.append(cylinder(x + p["pin_offset"], -y, p["pin_d"] / 2 + 0.1, face - 0.1, face + p["pin_depth"]))
     frame = battery_frame(p, board, floor_z)
     if frame is not None:
         parts.append(frame)
-    return union(parts) - union(cuts)
+    out = union(parts) - union(cuts)
+    for b in open_boxes(ops, SIDE_OPENINGS):
+        out = out - b
+    return out
 
 
 def build(p, board):
-    """Left-half meshes {top, bottom, pcb} plus info dict (levels, openings, bosses for the checker)."""
+    """Left-half meshes {tray, plate, cover, pcb} (+ top = plate + cover, bottom = tray for the checker) plus info dict."""
     geo = levels(p, board)
-    top, openings = top_shell(p, board, geo)
-    bottom = bottom_plate(p, board, geo)
-    top, bottom = tent_hook(p, top, bottom, geo)
+    ops = openings(p, board, geo)
+    tr = tray(p, board, geo, ops)
+    pl = plate(p, board, geo, ops)
+    cv = cover(p, board, geo, ops)
     pcb = prism(flip(board.outline), 0.0, PCB_T)
-    return {"top": top, "bottom": bottom, "pcb": pcb}, {"geo": geo, "openings": openings}
+    return {"tray": tr, "plate": pl, "cover": cv, "top": pl + cv, "bottom": tr, "pcb": pcb}, {"geo": geo, "openings": ops}
 
 
 def bump_zone(p, board, geo):
@@ -227,13 +250,13 @@ def cylinder(x, y, r, z0, z1):
     return m3d.Manifold.cylinder(z1 - z0, r, r, 48).translate((x, y, z0))
 
 
-def fit_test(p, top, board):
-    """Slice of the top shell around the controller / USB / TRRS / reset / power-switch edge."""
+def fit_test(p, piece):
+    """Slice of one piece around the controller / USB / power-switch edge plus a two-key strip."""
     wins = p["fit_window"]
     if isinstance(wins[0], (int, float)):
         wins = [wins]
     window = prism(flip(unary_union([box(*w) for w in wins])), -50, 50)
-    return top ^ window  # ^ is intersection in manifold3d
+    return piece ^ window  # ^ is intersection in manifold3d
 
 
 def flip(geom):
@@ -273,13 +296,16 @@ def levels(p, board):
     under_battery = max(fh[k][0] for k in ("socket_choc", "diode", "tails")) + p["battery_dims"][2] + p["battery_swell"]
     deepest = max(floor_parts + ([under_battery] if p["battery"] else []))
     geo["floor_parts"] = deepest
-    geo["floor_depth"] = deepest + p["floor_clear"] + p["foam"]
+    geo["floor_depth"] = deepest + p["floor_clear"] + p["foam"] - p["floor_trim"]
     geo["cavity"] = board.outline.buffer(p["gap"], quad_segs=8)
     geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8)
     geo["plate_top"] = PCB_T + p["plate_seat"]
     geo["plate_bottom"] = geo["plate_top"] - p["plate_t"]
+    geo["rim_in"] = geo["cavity"].buffer(p["ledge_w"], quad_segs=8)                       # tray rim inner face
+    geo["plate_outline"] = geo["cavity"].buffer(p["ledge_w"] - p["plate_tol"], quad_segs=8)
     zone, tallest = bump_zone(p, board, geo)
     geo["bump_geom"] = zone
+    geo["window"] = controller_window(p, board, geo, zone)
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -295,16 +321,17 @@ def main(argv):
     geo = info["geo"]
     mirrored = {k: v.mirror((1, 0, 0)) for k, v in meshes.items()}
     for side, parts in (("left", meshes), ("right", mirrored)):
-        for name in ("top", "bottom"):
+        for name in ("tray", "plate", "cover"):
             write_stl(parts[name].to_mesh(), os.path.join(out, f"{side}-{name}.stl"))
-    fit = fit_test(p, meshes["top"], board)
-    write_stl(fit.to_mesh(), os.path.join(out, "fit-test-left.stl"))
-    write_stl(fit.mirror((1, 0, 0)).to_mesh(), os.path.join(out, "fit-test-right.stl"))
+    for name in ("tray", "plate", "cover"):
+        fit = fit_test(p, meshes[name])
+        write_stl(fit.to_mesh(), os.path.join(out, f"fit-test-left-{name}.stl"))
+        write_stl(fit.mirror((1, 0, 0)).to_mesh(), os.path.join(out, f"fit-test-right-{name}.stl"))
     x0, y0, x1, y1 = geo["outer"].bounds
     top_z = geo["plate_top"] if not geo["bump_geom"].area else geo["bump_top"]
     print(f"outer {x1 - x0:.1f} x {y1 - y0:.1f} mm; floor depth {geo['floor_depth']:.2f}; "
           f"height at keys {geo['floor_depth'] + geo['plate_top'] + p['bottom_t']:.1f}, at bump {geo['floor_depth'] + top_z + p['bottom_t']:.1f}")
-    print(f"top volume {meshes['top'].volume():.0f} mm3, bottom {meshes['bottom'].volume():.0f} mm3, fit test {fit.volume():.0f} mm3")
+    print(f"tray {meshes['tray'].volume():.0f} mm3, plate {meshes['plate'].volume():.0f} mm3, cover {meshes['cover'].volume():.0f} mm3")
     print(f"M2 screw length about {screw_length(p, geo):.1f} mm")
 
 
@@ -339,9 +366,9 @@ def openings(p, board, geo):
     wall_east = east + p["gap"] + p["wall"] + p["power_wall_extra"]
     slot_w = LEVER_W + LEVER_TRAVEL + 2 * p["power_margin"]
     slot_x0 = px  # from the pin line outward
-    # open at the top: the shell is lowered onto the PCB, so the lever slot runs from below the lever up through the roof/wall top
+    # the tray, plate and cover are lowered onto the PCB: the slot is open at the top of the tray rim and at the bottom of the plate and cover
     lz0 = zt + LEVER_Z - LEVER_H / 2 - p["power_margin"]
-    lz1 = geo["bump_top"] + 1.0
+    lz1 = zt + LEVER_Z + LEVER_H / 2 + p["power_margin"]   # lever top + margin: the cover roof stays closed
     out.append(opening("power", (slot_x0 + wall_east + 1.0) / 2, -py, (lz0 + lz1) / 2, wall_east + 1.0 - slot_x0, slot_w, lz1 - lz0))
     nz0 = lz0 - 1.5
     out.append(opening("power_notch", wall_east - p["power_notch_depth"] / 2 + 0.5, -py, (nz0 + lz1) / 2,
@@ -394,8 +421,9 @@ def prism(geom, z0, z1):
 
 
 def screw_length(p, geo):
-    """Head seat to thread end: plate below the counterbore + floor depth + PCB + thread engagement."""
-    return p["bottom_t"] - p["head_h"] + geo["floor_depth"] + PCB_T + p["insert_depth"]
+    """Head seat to thread end for a plate boss: plate below the counterbore + floor depth + PCB + pilot depth."""
+    pilot = min(p["insert_depth"], geo["plate_top"] - geo["pcb_top"] - p["boss_skin"])
+    return p["bottom_t"] - p["head_h"] + geo["floor_depth"] + PCB_T + pilot
 
 
 def tent_hook(p, top, bottom, geo):
@@ -423,40 +451,90 @@ def cap_zone(p, board):
                         for ref, (x, y, a) in board.keys.items()])
 
 
+def controller_window(p, board, geo, zone):
+    """Plate window = controller zone plus the NE corner of the plate: the USB notch, the power-lever slot and the zone cut that
+    corner off from the rest of the plate, so it would be a loose island; the cover roofs it instead."""
+    x1 = board.parts["ctrl_mcu"].bounds[2] + p["bump_gap"]
+    lobe = zone.intersection(box(x1 + 0.01, -1e3, 1e3, 1e3))
+    if lobe.is_empty:
+        return zone
+    px0, py0, px1, py1 = geo["plate_outline"].bounds
+    island = box(x1, py0 - 1, px1 + 1, lobe.bounds[1]).intersection(geo["plate_outline"])
+    return unary_union([zone, island]).buffer(0.01).buffer(-0.01)
+
+
 def bump_outer_geom(p, board, geo):
     """Bump wall footprint: skirt round the inner zone, trimmed out of the keycap envelopes (wall thins there)."""
-    return geo["bump_geom"].buffer(p["skirt"], join_style="mitre").intersection(geo["outer"]).difference(cap_zone(p, board))
+    return geo["window"].buffer(p["skirt"], join_style="mitre").intersection(geo["outer"]).difference(cap_zone(p, board))
 
 
-def top_shell(p, board, geo):
-    """Walls, switch plate, raised bump, bosses, openings. Open at the bottom (bottom plate closes it)."""
-    floor_z = -geo["floor_depth"]
-    outer, cavity = flip(geo["outer"]), flip(geo["cavity"])
-    bump_outer = flip(bump_outer_geom(p, board, geo))
-    bump_inner = flip(geo["bump_geom"])
-    body = prism(outer, floor_z, geo["plate_top"])
-    px, py = board.points["ctrl_power"]
-    east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
-    bulge = flip(box(east + p["gap"] + p["wall"] - 1.0, py - 6.0, east + p["gap"] + p["wall"] + p["power_wall_extra"], py + 6.0))
-    wall_bulge = prism(bulge, floor_z, geo["plate_top"])
-    body = body + wall_bulge + prism(bump_outer, geo["plate_top"] - 0.01, geo["bump_top"])
-    void = prism(cavity, floor_z - 0.01, geo["plate_bottom"]) + prism(bump_inner, geo["plate_bottom"] - 0.01, geo["bump_top"] - p["roof_t"])
-    shell = body - void
+SIDE_OPENINGS = ("usb", "usb_plug", "trrs", "power", "power_notch")
+
+
+def open_boxes(ops, names, z_floor=None):
+    """Opening boxes as manifolds; z_floor lowers the bottom face (plate and cover are lowered onto the PCB, so their notches are open at the bottom)."""
+    out = []
+    for o in ops:
+        if o["name"] not in names:
+            continue
+        (cx, cy, cz), (sx, sy, sz) = o["centre"], o["size"]
+        z0, z1 = cz - sz / 2, cz + sz / 2
+        if z_floor is not None:
+            z0 = min(z0, z_floor)
+        out.append(m3d.Manifold.cube((sx, sy, z1 - z0), False).translate((cx - sx / 2, cy - sy / 2, z0)))
+    return out
+
+
+def cover_pins(p, board, geo, ops):
+    """Two locating pin positions (board frame) on the thick parts of the cover wall, far apart, clear of the openings."""
+    wall = bump_outer_geom(p, board, geo).difference(geo["window"])
+    bad = unary_union([box(o["centre"][0] - o["size"][0] / 2 - 2.0, -o["centre"][1] - o["size"][1] / 2 - 2.0, o["centre"][0] + o["size"][0] / 2 + 2.0, -o["centre"][1] + o["size"][1] / 2 + 2.0)
+                       for o in ops if o["name"] in SIDE_OPENINGS])
+    area = wall.buffer(-(p["cover_pin_hole"] / 2 + 0.15)).intersection(geo["plate_outline"].buffer(-0.8)).difference(bad)
+    pts = []
+    for g in getattr(area, "geoms", [area]):
+        pts += [Point(c) for c in g.exterior.coords] if not g.is_empty else []
+    if len(pts) < 2:
+        return []
+    best = max(((a, b) for a in pts for b in pts), key=lambda ab: ab[0].distance(ab[1]))
+    return [(best[0].x, best[0].y), (best[1].x, best[1].y)]
+
+
+def plate(p, board, geo, ops):
+    """Flat switch plate: key cutouts, controller window, bosses and ribs on the underside, pin holes. Printed top face down."""
+    z0, z1 = geo["plate_bottom"], geo["plate_top"]
+    body = prism(flip(geo["plate_outline"]), z0, z1)
+    body = body - prism(flip(geo["window"]), z0 - 0.1, z1 + 0.1)
     if p["plate_ribs"]:
-        shell = shell + plate_ribs(p, board, geo)
-    bosses, pilot = boss_solid(p, board, geo)
-    shell = (shell + bosses) - pilot
+        body = body + plate_ribs(p, board, geo)
+    bosses, pilot = boss_solid(p, board, geo, False)
+    body = (body + bosses) - pilot
     cutouts = []
     half = (p["cut"] + p["cut_comp"]) / 2
     for ref, (x, y, a) in sorted(board.keys.items()):
         if p["encoder"] and ref == boardmod.T5_REF:
             continue
         cutouts.append(boardmod.rotate_square(x, y, a, half))
-    shell = shell - prism(flip(unary_union(cutouts)), geo["plate_bottom"] - 0.1, geo["plate_top"] + 0.1)
-    ops = openings(p, board, geo)
-    for o in ops:
-        shell = shell - m3d.Manifold.cube(o["size"], True).translate(o["centre"])
-    return shell, ops
+    body = body - prism(flip(unary_union(cutouts)), z0 - 0.1, z1 + 0.1)
+    for x, y in cover_pins(p, board, geo, ops):
+        body = body - cylinder(x, -y, p["cover_pin_hole"] / 2, z0 - 0.1, z1 + 0.1)
+    for b in open_boxes(ops, SIDE_OPENINGS, z0 - 0.1):
+        body = body - b
+    return max(body.decompose(), key=lambda q: q.volume())   # notches and the window leave a few loose chips at the edge: drop them
+
+
+def cover(p, board, geo, ops):
+    """Controller cover: walls on the plate, roof, bosses for holes inside the zone, locating pins. Printed roof down."""
+    zb = geo["plate_top"]
+    body = prism(flip(bump_outer_geom(p, board, geo)), zb, geo["bump_top"])
+    body = body - prism(flip(geo["window"]), zb - 0.1, geo["bump_top"] - p["roof_t"])
+    bosses, pilot = boss_solid(p, board, geo, True)
+    body = (body + bosses) - pilot
+    for x, y in cover_pins(p, board, geo, ops):
+        body = body + cylinder(x, -y, p["cover_pin_d"] / 2, zb - p["cover_pin_h"], zb + 0.01)
+    for b in open_boxes(ops, [o["name"] for o in ops], zb - 0.1):
+        body = body - b
+    return body
 
 
 def plate_ribs(p, board, geo):
@@ -464,7 +542,7 @@ def plate_ribs(p, board, geo):
     Kept out of the raised bump (tall parts) and rib_clear away from every cutout (switch body)."""
     cut = unary_union([boardmod.rotate_square(x, y, a, (p["cut"] + p["cut_comp"]) / 2 + p["rib_clear"]) for ref, (x, y, a) in board.keys.items()
                        if not (p["encoder"] and ref == boardmod.T5_REF)])
-    area = geo["cavity"].difference(cut).difference(geo["bump_geom"].buffer(1.0))
+    area = geo["cavity"].difference(cut).difference(geo["window"].buffer(1.0))
     area = area.buffer(-0.6, join_style="mitre").buffer(0.6, join_style="mitre")  # drop slivers under 1.2 mm
     z0 = geo["pcb_top"] + p["rib_gap"]
     return prism(flip(area), z0, geo["plate_bottom"] + 0.01)

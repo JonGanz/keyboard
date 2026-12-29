@@ -184,8 +184,23 @@ def main(argv):
     check_screw_posts(p, board, geo, margin)
     check_alignment(p, board, geo, meshes)
     check_openings(p, board, geo, meshes["top"], ops)
+    check_pieces(p, board, geo, meshes, ops)
     print(f"\n{len(FAILS)} failure(s)")
     return 1 if FAILS else 0
+
+
+def check_pieces(p, board, geo, meshes, ops):
+    """Tray, plate and cover are three bodies: no volume shared with each other or with the PCB; cover pins sit in plate holes."""
+    pairs = [("tray", "plate"), ("tray", "cover"), ("plate", "cover"), ("tray", "pcb"), ("plate", "pcb"), ("cover", "pcb")]
+    bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 1e-3]
+    check(not bad, "tray, plate, cover and PCB share no volume" + (": " + ", ".join(bad) if bad else ""))
+    pins = casemod.cover_pins(p, board, geo, ops)
+    ok = len(pins) == 2 and all(not slice_geom(meshes["plate"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
+    ok = ok and all(slice_geom(meshes["cover"], geo["plate_bottom"] + 0.5).contains(Point(x, -y)) for x, y in pins)
+    check(ok, f"2 cover locating pins ({p['cover_pin_d']} mm) stand in plate holes ({p['cover_pin_hole']} mm): {[(round(x, 1), round(y, 1)) for x, y in pins]}")
+    zone_holes = [r for r, (x, y, _d) in board.holes.items() if geo["window"].contains(Point(x, y))]
+    inside = all(geo["window"].contains(Point(*board.holes[r][:2]).buffer(p["boss_d"] / 2)) for r in zone_holes)
+    check(inside, f"holes {zone_holes} inside the controller window carry a cover boss that fits the window (the plate has no material there)")
 
 
 def check_screw_posts(p, board, geo, margin):
@@ -205,7 +220,7 @@ def check_screw_posts(p, board, geo, margin):
 
 
 def check_solids(p, board, geo, bare, margin):
-    zm = min(margin, p["floor_clear"], p["top_clear"])  # vertical clearance the model was built with
+    zm = min(margin, p["floor_clear"] - p["floor_trim"], p["top_clear"])  # vertical clearance the model was built with
     zt = geo["pcb_top"]
     heights = casemod.top_heights(p)
     names = ["ctrl_mcu", "ctrl_reset"]
@@ -247,7 +262,7 @@ def check_solids(p, board, geo, bare, margin):
         worst_ref = min(gaps, key=gaps.get)
         check(gaps[worst_ref] >= 0.3 and board.outline.contains(pocket.buffer(p["battery_rib_w"], join_style="mitre")),
               f"LiPo pocket {w} x {hh} clears standoffs (min {gaps[worst_ref]:.2f} mm at {worst_ref}) and stays inside the outline")
-    wall = casemod.bump_outer_geom(p, board, geo).difference(geo["bump_geom"])
+    wall = casemod.bump_outer_geom(p, board, geo).difference(geo["window"])
     cap_in = wall.intersection(casemod.cap_zone(p, board).buffer(-0.01)).area
     check(cap_in < 0.01 and wall.buffer(-0.35).area > 0,
           f"bump wall stays out of the {p['cap'][0]} x {p['cap'][1]} keycaps (+{p['cap_margin']} margin); overlap {cap_in:.2f} mm2")

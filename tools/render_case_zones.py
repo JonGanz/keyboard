@@ -25,7 +25,7 @@ def main():
     p = dict(c.PARAMS)
     bd = boardmod.load()
     geo = c.levels(p, bd)
-    wall = c.bump_outer_geom(p, bd, geo).difference(geo["bump_geom"])
+    wall = c.bump_outer_geom(p, bd, geo).difference(geo["window"])
     w, h = p["cap"]
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{(X1 - X0) * S}" height="{(Y1 - Y0) * S}" font-family="sans-serif" font-size="13">',
          f'<rect width="100%" height="100%" fill="#fff"/>', path(bd.outline, fill="#e8f2e8", stroke="#393")]
@@ -34,7 +34,7 @@ def main():
         s.append(path(cap, fill="#ccc", fill_opacity="0.7", stroke="#666"))
         s.append(f'<text x="{(x - X0) * S - 10:.0f}" y="{(y - Y0) * S + 4:.0f}" fill="#444">{ref}</text>')
     s.append(path(c.cap_zone(p, bd), fill="none", stroke="#c33", stroke_dasharray="3 3"))
-    s.append(path(geo["bump_geom"], fill="#ffd9a0", fill_opacity="0.8", stroke="#e80"))
+    s.append(path(geo["window"], fill="#ffd9a0", fill_opacity="0.8", stroke="#e80"))
     s.append(path(wall, fill="#333", fill_opacity="0.85"))
     mx, my = bd.points["ctrl_mcu"]
     s.append(path(box(mx - 8.9, my - 16.5, mx + 8.9, my + 16.5), fill="none", stroke="#06c", stroke_width="2"))
