@@ -52,3 +52,5 @@ Checks: `tools/case_check.py` 0 failures (vertical margin follows `floor_clear` 
 4. (built-in fixed tent for wired builds, decision 25) wedge-shaped bottom: floor depth grows on the high side; screw lengths per standoff differ.
 
 The tray wall is raised under the USB, plug-recess and power openings (to the bottom of the opening, 0.15 mm side clearance to the cover slot), so the cover slots are filled and each opening shows as one complete outline once the cover is on.
+
+Print settings (Snapmaker U1, Orca) and a log of tweaks: `print-settings.md`.
