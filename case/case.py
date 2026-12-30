@@ -99,13 +99,14 @@ PARAMS = {
     "usb_tol": 1.0,                # receptacle opening = receptacle + this
     "plug_recess": 2.0,            # outer part of the USB opening widened to the plug overmold
     "trrs_open": (8.0, 7.0),       # TRRS plug opening width x height (assumed; PJ-320A plug barrel 6 mm)
-    "reset_hole_d": 2.4,           # pin hole above the tact switch
+    "reset_hole_d": 1.9,           # round paper-clip hole above the reset button, with a guide tube down to it
+    "reset_tube_wall": 1.2, "reset_tube_gap": 0.55,   # tube wall; the tube stops this far above the button top
     "power_margin": 0.5,           # lever slot margin each side
     "power_notch_depth": 0.5,      # outer face notch around the lever (decision 19)
     "power_wall_extra": 0.0,       # wall thicker at the lever (decision 19); 0 now that the cover wall is 3.0 mm
     "encoder_bore_d": 9.0,         # EC11 M7 bushing, clearance
     # --- external mounting (decision 2026-12-10): no screws; the case only carries glued-in magnets and alignment pin holes
-    "mount": "magnet",             # magnet | none: pockets on the outer face of the bottom plate for an external tenting stand
+    "mount": "none",               # none | magnet (removed by default 2026-12-30): pockets on the outer face of the bottom plate for an external tenting stand
     "mount_count": 4.0,            # spots, spread over the board
     "magnet_d": 5.0, "magnet_h": 1.5, "magnet_tol": 0.15,   # disc magnet 5 x 1.5; pocket = d + tol, open to the outside, glue in
     "pin_d": 2.0, "pin_depth": 1.0, "pin_offset": 5.5,      # alignment pin hole beside each magnet (pin sticks out of the stand)
@@ -409,7 +410,7 @@ def openings(p, board, geo):
         out.append(opening("trrs", tx, (tn - 1.0 + wall_out + 1.0) / 2, zt + TRRS_CENTRE_Z, w, wall_out + 1.0 - (tn - 1.0), h))
     rx, ry = board.points["ctrl_reset"]
     r0, r1 = zt + TOP_HEIGHTS["ctrl_reset"][0], geo["bump_top"] + 1.0  # from the button top through the bump roof
-    out.append(opening("reset", rx, -ry, (r0 + r1) / 2, p["reset_hole_d"], p["reset_hole_d"], r1 - r0))
+    out.append(opening("reset", rx, -ry, (r0 + r1) / 2, p["reset_hole_d"], p["reset_hole_d"], r1 - r0, "cyl"))
     px, py = board.points["ctrl_power"]
     east = board.outline.intersection(box(px - 50, py - 0.01, px + 50, py + 0.01)).bounds[2]
     east_out = geo["outer"].intersection(box(px - 50, py - 0.01, px + 250, py + 0.01)).bounds[2]   # outer wall face at the lever (hull edge)
@@ -694,6 +695,9 @@ def opening_shape(o, z_floor=None, g=0.0):
     (cx, cy, cz), (sx, sy, sz) = o["centre"], o["size"]
     z0, z1 = cz - sz / 2, cz + sz / 2
     kind = o.get("kind", "box")
+    if kind == "cyl":
+        zb = z0 if z_floor is None else min(z0, z_floor)
+        return m3d.Manifold.cylinder(z1 - zb, sx / 2, sx / 2, 32).translate((cx, cy, zb))
     if kind == "stadium":
         r, w = min(o.get("r", sz / 2), sz / 2), sx + 2 * g
         cyl = lambda x, z: m3d.Manifold.cylinder(sy, r, r, 48).rotate((-90, 0, 0)).translate((x, cy - sy / 2, z))
@@ -840,6 +844,11 @@ def cover(p, board, geo, ops):
         x, y, _d = board.holes[ref]
         body = body + prism(flip(tab), geo["pcb_top"], tab_top)
         body = body - cylinder(x, -y, bore / 2, geo["pcb_top"] - 0.1, geo["pcb_top"] + depth)
+    for o in ops:
+        if o["name"] == "reset":      # guide tube from the roof down to just above the button, so a paper clip cannot wander about in there
+            (rx, ry, _rz) = o["centre"]
+            z_end = geo["pcb_top"] + TOP_HEIGHTS["ctrl_reset"][0] + p["reset_tube_gap"]
+            body = body + cylinder(rx, ry, p["reset_hole_d"] / 2 + p["reset_tube_wall"], z_end, top - p["roof_t"] + 0.2)
     body = slope_trim(p, body, geo)
     for b in open_boxes(ops, [o["name"] for o in ops], -0.1):
         body = body - b

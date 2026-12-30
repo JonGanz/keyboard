@@ -72,3 +72,5 @@ Cover interior, attempt 8 (2026-12-30): the `cutouts` thumb hole is built the sa
 Cover interior, attempt 9 (2026-12-30): `cutouts` is one hole. The cover between the main hole and the thumb hole is removed by a vertical line going up from the west edge of the west-most thumb key (to the south edge of the row/column section) and a vertical line going down from the east edge of the row/column section (until it meets the thumb section); corners rounded 2 mm.
 
 Default cover interior (2026-12-30): `skin_style cutouts` (attempt 9, the blocky winner). `smooth` (attempt 2), `blocky`, `waffle` and `keys` remain as options via `--skin_style`.
+
+Bottom and reset (2026-12-30): no magnet or pin pockets on the bottom plate any more (`mount` default none; the magnet option is still in the code). Reset access is a round 1.9 mm paper-clip hole through the roof with a guide tube (1.2 mm wall) running down to 0.55 mm above the button top, so the clip cannot wander about inside; the hole is cut through the tube. The button height (4.3 mm) is assumed, as before.
