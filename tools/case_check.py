@@ -65,6 +65,8 @@ def check_openings(p, board, geo, shell, ops):
     usb_w, usb_h, plug_w, plug_h = casemod.USB[p["controller"]]
     header = casemod.mcu_header(p)
     conn_z = (geo["pcb_top"] + header - usb_h + p["usb_z_shift"], geo["pcb_top"] + header + p["usb_z_shift"])
+    if p["controller"] == "nice_nano" and p["usb_port_h"] is not None:
+        conn_z = (geo["pcb_top"] + p["usb_port_h"] + p["usb_z_shift"], geo["pcb_top"] + p["usb_port_h"] + usb_h + p["usb_z_shift"])
     xy, (z0, z1) = extent(usb)
     note(conn_z[0] >= geo["pcb_top"], f"USB receptacle underside z {conn_z[0]:.2f} vs PCB top {geo['pcb_top']:.2f}: module turned over on {header:.2f} mm header plastic, receptacle {usb_h} mm tall (assumed) hangs {geo['pcb_top'] - conn_z[0]:.2f} mm into the PCB (board question, not a case fault)")
     check(abs(usb["centre"][0] - board.footprints["MCU1"][0]) < 0.01, f"usb opening centre x {usb['centre'][0]:.2f} vs MCU1 {board.footprints['MCU1'][0]:.2f}")
@@ -263,7 +265,10 @@ def check_solids(p, board, geo, bare, margin):
     usb_w, usb_h, _, _ = casemod.USB[p["controller"]]
     header = casemod.mcu_header(p)
     north_module = my - 33.3 / 2
-    solids.append(("usb receptacle", box(mx - usb_w / 2, north_module - casemod.USB_OVERHANG, mx + usb_w / 2, north_module + 7.0), zt + header - usb_h + p["usb_z_shift"], zt + header + p["usb_z_shift"]))
+    rz = (zt + header - usb_h + p["usb_z_shift"], zt + header + p["usb_z_shift"])
+    if p["controller"] == "nice_nano" and p["usb_port_h"] is not None:
+        rz = (zt + p["usb_port_h"] + p["usb_z_shift"], zt + p["usb_port_h"] + usb_h + p["usb_z_shift"])
+    solids.append(("usb receptacle", box(mx - usb_w / 2, north_module - casemod.USB_OVERHANG, mx + usb_w / 2, north_module + 7.0), rz[0], rz[1]))
     if p["trrs"]:
         tn = board.footprints["TRRS1"][1]
         w, h = p["trrs_open"]

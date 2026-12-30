@@ -74,3 +74,5 @@ Cover interior, attempt 9 (2026-12-30): `cutouts` is one hole. The cover between
 Default cover interior (2026-12-30): `skin_style cutouts` (attempt 9, the blocky winner). `smooth` (attempt 2), `blocky`, `waffle` and `keys` remain as options via `--skin_style`.
 
 Bottom and reset (2026-12-30): no magnet or pin pockets on the bottom plate any more (`mount` default none; the magnet option is still in the code). Reset access is a round 1.9 mm paper-clip hole through the roof with a guide tube (1.2 mm wall) running down to 0.55 mm above the button top, so the clip cannot wander about inside; the hole is cut through the tube. The button height (4.3 mm) is assumed, as before.
+
+USB height (2026-12-30): measured, the USB-C receptacle starts 3 mm above the PCB top (nice!nano build), so the opening is now 4.1..8.36 (receptacle + 1 mm tolerance) and the tray filler under it is taller. `usb_port_h` 3.0 replaces the earlier -2.5 shift, which went the wrong way (print 2 had the opening too low, not too high).

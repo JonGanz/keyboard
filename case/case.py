@@ -93,7 +93,8 @@ PARAMS = {
     "battery_lead_side": "north_east",  # where the leads leave: north_east (wire out of the north rib at the east end, user 2026-12-29) | east | west
     "battery_cable_w": 8.0,
     # --- openings
-    "usb_z_shift": -2.5,           # measured on the fit-test print: the USB receptacle sits 2.5 mm lower than the assumed header height gives
+    "usb_z_shift": 0.0,            # extra shift of the USB opening (any controller)
+    "usb_port_h": 3.0,             # nice!nano build: the USB-C receptacle starts this far above the PCB top (measured 2026-12-30); None = derive from the header height
     "diode_relief_h": 0.7,         # pockets in the plate underside over the through-pin diode pads (leads poke up through the PCB): depth from the plate bottom
     "diode_relief_margin": 1.0,    # pocket outline beyond the pads
     "usb_tol": 1.0,                # receptacle opening = receptacle + this
@@ -399,7 +400,9 @@ def openings(p, board, geo):
     wall_out = north + p["gap"] + p["wall"]
     usb_w, usb_h, plug_w, plug_h = USB[p["controller"]]
     header = mcu_header(p)
-    usb_z = zt + header - usb_h / 2 + p["usb_z_shift"]  # module is turned over: receptacle hangs below the module underside; shift measured on a print
+    usb_z = zt + header - usb_h / 2 + p["usb_z_shift"]
+    if p["controller"] == "nice_nano" and p["usb_port_h"] is not None:
+        usb_z = zt + p["usb_port_h"] + usb_h / 2 + p["usb_z_shift"]  # module is turned over: receptacle hangs below the module underside; shift measured on a print
     depth = wall_out + 1.0 - (north - 2.0)
     out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"], "stadium", None if p["controller"] == "nice_nano" else 0.4))
     out.append(opening("usb_plug", mx, wall_out - p["plug_recess"] / 2 + 0.5, usb_z, plug_w, p["plug_recess"] + 1.0, plug_h, "stadium", None if p["controller"] == "nice_nano" else 1.5))
