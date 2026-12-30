@@ -70,3 +70,5 @@ Cover interior, attempt 7 (2026-12-30): in `cutouts` the main (rows and columns)
 Cover interior, attempt 8 (2026-12-30): the `cutouts` thumb hole is built the same way as the main hole: every thumb key as a rotated rectangle (edges at 0, 15 and 30 degrees and 90 degrees to those), keys at the same angle merged into one oriented rectangle, all corners rounded 2 mm; the narrow slivers of cover between neighbouring keys close up, so there are no hairline wedges any more.
 
 Cover interior, attempt 9 (2026-12-30): `cutouts` is one hole. The cover between the main hole and the thumb hole is removed by a vertical line going up from the west edge of the west-most thumb key (to the south edge of the row/column section) and a vertical line going down from the east edge of the row/column section (until it meets the thumb section); corners rounded 2 mm.
+
+Default cover interior (2026-12-30): `skin_style cutouts` (attempt 9, the blocky winner). `smooth` (attempt 2), `blocky`, `waffle` and `keys` remain as options via `--skin_style`.
