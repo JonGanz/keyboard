@@ -569,7 +569,24 @@ def skin_opening(p, board, geo):
         thumb = unary_union(list(tz.values()) + links) if tz else None
         if thumb is not None:
             thumb = thumb.buffer(-r2).buffer(r2).buffer(r2).buffer(-r2)
-        o = unary_union([main] + ([thumb] if thumb is not None else []))
+        parts = [main] + ([thumb] if thumb is not None else [])
+        if thumb is not None:
+            # one hole: the piece of cover between the two is removed by a vertical line going up from the west edge of the west-most thumb
+            # key and a vertical line going down from the east edge of the row/column section (until it meets the thumb section)
+            xw, xe = thumb.bounds[0], main.bounds[2]
+            def edge(g, hi):       # per sample x across the strip: south edge of g (hi) or its north edge (not hi)
+                ys = []
+                for k in range(61):
+                    x = xw + (xe - xw) * k / 60.0
+                    hit = g.intersection(LineString([(x, -500.0), (x, 500.0)]))
+                    if not hit.is_empty:
+                        ys.append(hit.bounds[3] if hi else hit.bounds[1])
+                return ys
+            ys_main, ys_thumb = edge(main, True), edge(thumb, False)
+            if ys_main and ys_thumb:
+                parts.append(box(xw, min(ys_main) - 0.5, xe, max(ys_thumb) + 0.5))
+        o = unary_union(parts)
+        o = o.buffer(-r2).buffer(r2).buffer(r2).buffer(-r2)
         return o.intersection(limit).union(caps.intersection(limit))
     if p["skin_style"] == "waffle":
         # the cover fills everything except a square hole per key (axis-aligned bounding box of the keycap envelope + skin_margin)
