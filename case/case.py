@@ -87,6 +87,9 @@ PARAMS = {
     "battery_lead_side": "north_east",  # where the leads leave: north_east (wire out of the north rib at the east end, user 2026-12-29) | east | west
     "battery_cable_w": 8.0,
     # --- openings
+    "usb_z_shift": -2.5,           # measured on the fit-test print: the USB receptacle sits 2.5 mm lower than the assumed header height gives
+    "diode_relief_h": 0.7,         # pockets in the plate underside over the through-pin diode pads (leads poke up through the PCB): depth from the plate bottom
+    "diode_relief_margin": 1.0,    # pocket outline beyond the pads
     "usb_tol": 1.0,                # receptacle opening = receptacle + this
     "plug_recess": 2.0,            # outer part of the USB opening widened to the plug overmold
     "trrs_open": (8.0, 7.0),       # TRRS plug opening width x height (assumed; PJ-320A plug barrel 6 mm)
@@ -222,6 +225,10 @@ def tray(p, board, geo, ops):
     if frame is not None:
         parts.append(frame)
     parts.extend(tray_fillers(p, geo, ops))
+    wall = prism(flip(geo["outer"].difference(geo["cavity_s"])), z_bot, 0.0)
+    for o in ops:
+        if o["name"] in FILLED and o["centre"][2] - o["size"][2] / 2 < 0.0:      # opening reaches below the wall top (USB cable recess): notch the tray wall
+            cuts.append(opening_shape(o, None, 0.0) ^ wall)
     return union(parts) - union(cuts)
 
 
@@ -317,6 +324,7 @@ def levels(p, board):
     geo["partition"] = geo["window"].buffer(p["skirt"], join_style="mitre").intersection(geo["cavity_s"]).difference(geo["window"])
     if p["trrs"] or p["encoder"] or p["status_led"]:      # wired variants: irregular zone, keep the old keycap trimming
         geo["partition"] = geo["partition"].difference(cap_zone(p, board))
+    geo["diode_relief"] = diode_relief(p, board)
     geo["tabs"] = cover_tabs(p, board, geo)
     # the cover top covers everything inside the walls except the keycaps (closed up over the gaps between them), the controller window
     # and its partition: the opening hugs the keys, not the PCB outline. "lip" is that skin; the plate edge is under it.
@@ -368,7 +376,7 @@ def openings(p, board, geo):
     wall_out = north + p["gap"] + p["wall"]
     usb_w, usb_h, plug_w, plug_h = USB[p["controller"]]
     header = mcu_header(p)
-    usb_z = zt + header - usb_h / 2  # module is turned over: receptacle hangs below the module underside
+    usb_z = zt + header - usb_h / 2 + p["usb_z_shift"]  # module is turned over: receptacle hangs below the module underside; shift measured on a print
     depth = wall_out + 1.0 - (north - 2.0)
     out.append(opening("usb", mx, (north - 2.0 + wall_out + 1.0) / 2, usb_z, usb_w + p["usb_tol"], depth, usb_h + p["usb_tol"], "stadium", None if p["controller"] == "nice_nano" else 0.4))
     out.append(opening("usb_plug", mx, wall_out - p["plug_recess"] / 2 + 0.5, usb_z, plug_w, p["plug_recess"] + 1.0, plug_h, "stadium", None if p["controller"] == "nice_nano" else 1.5))
@@ -395,7 +403,8 @@ def openings(p, board, geo):
     k = (east_out + 1.0 - xf) / max(east_out - xf, 1e-6)        # extend the flare 1 mm past the outer face so the cut leaves a clean edge
     z_out = min(lz1 + flare * k, geo["bump_top"] - p["roof_t"] - 0.4)   # the top of the flare stays under the flat roof level
     bev = opening("power_bevel", (xf + east_out + 1.0) / 2, -py, (lz0 + z_out) / 2, east_out + 1.0 - xf, slot_w + 2 * flare * k, z_out - lz0)
-    bev.update(x0=xf, x1=east_out + 1.0, w0=slot_w, w1=slot_w + 2 * flare * k, z0=lz0, z1=lz1, z1_out=z_out)
+    bev.update(x0=xf, x1=east_out + 1.0, w0=slot_w, w1=slot_w + 2 * flare * k, z0=lz0, z1=lz1, z1_out=z_out,
+               z0_out=max(0.0, lz0 - flare * k))   # floor ramps down at the same slope as the sides, but not below the tray wall top (z = 0)
     out.append(bev)
     if p["encoder"]:
         ex, ey = board.points["ctrl_encoder"]
@@ -468,6 +477,16 @@ def top_heights(p):
     return heights
 
 
+def diode_relief(p, board):
+    """Plan area (board frame) over the through-pin diodes: hull of each diode's two pads plus a margin. Leads stick up through the
+    PCB, so the plate underside is pocketed here and carries no ribs."""
+    by_fp = {}
+    for pad in board.pads:
+        if pad["fp"].startswith("D") and pad["fp"][1:].isdigit():
+            by_fp.setdefault(pad["fp"], []).append(Point(pad["x"], pad["y"]).buffer(max(pad["radius"], 0.45), quad_segs=8))
+    return unary_union([unary_union(v).convex_hull.buffer(p["diode_relief_margin"], quad_segs=8) for v in by_fp.values()])
+
+
 def cap_zone(p, board):
     """Keycap envelopes (board frame) plus margin; nothing of the bump wall may enter them."""
     w, h = p["cap"][0] + 2 * p["cap_margin"], p["cap"][1] + 2 * p["cap_margin"]
@@ -497,11 +516,16 @@ def controller_window(p, board, geo, zone):
     return unary_union([zone, island]).buffer(0.01).buffer(-0.01)
 
 
-def rounded_section(x, cy, w, zb, ztop, r):
-    """Thin slab at x: rectangle (y centre cy, width w, from zb to ztop), flat bottom, top corners rounded with radius r."""
-    parts = [m3d.Manifold.cube((0.01, w, 0.01), False).translate((x, cy - w / 2, zb))]
+def rounded_section(x, cy, w, zb, ztop, r, rb=0.0):
+    """Thin slab at x: rectangle (y centre cy, width w, from zb to ztop), top corners rounded with radius r, bottom corners with rb."""
+    parts = []
     for yy in (cy - w / 2 + r, cy + w / 2 - r):
         parts.append(m3d.Manifold.cylinder(0.01, r, r, 32).rotate((0, 90, 0)).translate((x, yy, ztop - r)))
+    if rb > 0:
+        for yy in (cy - w / 2 + rb, cy + w / 2 - rb):
+            parts.append(m3d.Manifold.cylinder(0.01, rb, rb, 32).rotate((0, 90, 0)).translate((x, yy, zb + rb)))
+    else:
+        parts.append(m3d.Manifold.cube((0.01, w, 0.01), False).translate((x, cy - w / 2, zb)))
     return m3d.Manifold.batch_hull(parts)
 
 
@@ -521,9 +545,13 @@ def opening_shape(o, z_floor=None, g=0.0):
             body = body + m3d.Manifold.cube((w, sy, z0 + r - z_floor), False).translate((cx - w / 2, cy - sy / 2, z_floor))
         return body
     if o["name"] == "power_bevel":
-        zb = o["z0"] if z_floor is None else min(o["z0"], z_floor)
-        a = rounded_section(o["x0"], cy, o["w0"] + 2 * g, zb, o["z1"], 0.8)
-        b = rounded_section(o["x1"], cy, o["w1"] + 2 * g, zb, o["z1_out"], 2.0)
+        if z_floor is None:     # closed: the bevel is symmetric, the floor ramps down to the tray wall top at the outer face
+            a = rounded_section(o["x0"], cy, o["w0"] + 2 * g, o["z0"], o["z1"], 0.8, 0.8)
+            b = rounded_section(o["x1"], cy, o["w1"] + 2 * g, o["z0_out"], o["z1_out"], 2.0, 2.0)
+        else:
+            zb = min(o["z0"], z_floor)
+            a = rounded_section(o["x0"], cy, o["w0"] + 2 * g, zb, o["z1"], 0.8)
+            b = rounded_section(o["x1"], cy, o["w1"] + 2 * g, zb, o["z1_out"], 2.0)
         return m3d.Manifold.batch_hull([a, b])
     if z_floor is not None:
         z0 = min(z0, z_floor)
@@ -616,6 +644,8 @@ def plate(p, board, geo, ops):
             continue
         cutouts.append(boardmod.rotate_square(x, y, a, half))
     body = body - prism(flip(unary_union(cutouts)), z0 - 0.1, z1 + 0.1)
+    if p["diode_relief_h"] > 0:
+        body = body - prism(flip(geo["diode_relief"]), z0 - 0.1, z0 + p["diode_relief_h"])
     for b in open_boxes(ops, SIDE_OPENINGS, z0 - 0.1):
         body = body - b
     parts = sorted(body.decompose(), key=lambda q: -q.volume())
@@ -664,7 +694,7 @@ def plate_ribs(p, board, geo):
     cut = unary_union([boardmod.rotate_square(x, y, a, (p["cut"] + p["cut_comp"]) / 2 + p["rib_clear"]) for ref, (x, y, a) in board.keys.items()
                        if not (p["encoder"] and ref == boardmod.T5_REF)])
     tabs = unary_union([t.buffer(p["plate_tol"] + 0.6) for t in geo["tabs"].values()]) if geo["tabs"] else None
-    area = geo["cavity"].difference(cut).difference(unary_union([geo["window"], geo["partition"]]).buffer(1.0))
+    area = geo["cavity"].difference(cut).difference(unary_union([geo["window"], geo["partition"]]).buffer(1.0)).difference(geo["diode_relief"])
     if tabs is not None:
         area = area.difference(tabs)
     area = area.buffer(-0.6, join_style="mitre").buffer(0.6, join_style="mitre")  # drop slivers under 1.2 mm

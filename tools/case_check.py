@@ -64,7 +64,7 @@ def check_openings(p, board, geo, shell, ops):
     usb = by_name["usb"]
     usb_w, usb_h, plug_w, plug_h = casemod.USB[p["controller"]]
     header = casemod.mcu_header(p)
-    conn_z = (geo["pcb_top"] + header - usb_h, geo["pcb_top"] + header)
+    conn_z = (geo["pcb_top"] + header - usb_h + p["usb_z_shift"], geo["pcb_top"] + header + p["usb_z_shift"])
     xy, (z0, z1) = extent(usb)
     note(conn_z[0] >= geo["pcb_top"], f"USB receptacle underside z {conn_z[0]:.2f} vs PCB top {geo['pcb_top']:.2f}: module turned over on {header:.2f} mm header plastic, receptacle {usb_h} mm tall (assumed) hangs {geo['pcb_top'] - conn_z[0]:.2f} mm into the PCB (board question, not a case fault)")
     check(abs(usb["centre"][0] - board.footprints["MCU1"][0]) < 0.01, f"usb opening centre x {usb['centre'][0]:.2f} vs MCU1 {board.footprints['MCU1'][0]:.2f}")
@@ -198,6 +198,12 @@ def check_pieces(p, board, geo, meshes, ops):
     chips = geo["plate_chips"]
     (note if p["encoder"] else check)(sum(chips) < 40 and (not chips or max(chips) < 20), f"plate is one piece; chips dropped at the edge by the window / lever slot: {[round(v, 1) for v in chips]} mm3 (limit 20 each)")
     tabs = geo["tabs"]
+    lead_h = 1.2      # assumed: clipped through-pin diode lead stub above the PCB top (user: leads poke up onto the plate)
+    pads = geo["diode_relief"]
+    z_over = geo["pcb_top"] + lead_h
+    leads = casemod.prism(casemod.flip(pads.buffer(-p["diode_relief_margin"] + 0.3)), geo["pcb_top"], z_over)
+    over = (meshes["plate"] ^ leads).volume()
+    check(over < 0.01, f"plate (ribs included) stays {lead_h} mm clear above the diode pads: {over:.2f} mm3 inside lead height")
     holes = sorted(board.holes)
     note(True, f"cover tabs on {sorted(tabs)}; plate bosses on {[r for r in holes if r not in tabs]}")
     half = (p["cut"] + p["cut_comp"]) / 2
@@ -255,7 +261,7 @@ def check_solids(p, board, geo, bare, margin):
     usb_w, usb_h, _, _ = casemod.USB[p["controller"]]
     header = casemod.mcu_header(p)
     north_module = my - 33.3 / 2
-    solids.append(("usb receptacle", box(mx - usb_w / 2, north_module - casemod.USB_OVERHANG, mx + usb_w / 2, north_module + 7.0), zt + header - usb_h, zt + header))
+    solids.append(("usb receptacle", box(mx - usb_w / 2, north_module - casemod.USB_OVERHANG, mx + usb_w / 2, north_module + 7.0), zt + header - usb_h + p["usb_z_shift"], zt + header + p["usb_z_shift"]))
     if p["trrs"]:
         tn = board.footprints["TRRS1"][1]
         w, h = p["trrs_open"]

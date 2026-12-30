@@ -54,3 +54,5 @@ Checks: `tools/case_check.py` 0 failures (vertical margin follows `floor_clear` 
 The tray wall is raised under the USB, plug-recess and power openings (to the bottom of the opening, 0.15 mm side clearance to the cover slot), so the cover slots are filled and each opening shows as one complete outline once the cover is on.
 
 Print settings (Snapmaker U1, Orca) and a log of tweaks: `print-settings.md`.
+
+Fit-test print 2 (2026-12-29): USB opening lowered 2.5 mm (`usb_z_shift`, measured); plate underside pocketed over the through-pin diode pads (`diode_relief_h` 0.7, margin 1.0) and ribs kept off them, because the leads lifted the plate (and with it the cover); the power-switch bevel is now symmetric, with the tray top ramping down to the wall top at the outer face.
