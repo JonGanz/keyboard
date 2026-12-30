@@ -555,24 +555,20 @@ def skin_opening(p, board, geo):
         r2 = p["skin_r"]
         main = main.buffer(-r2).buffer(r2)                                     # convex corners of the hole
         main = main.buffer(r2).buffer(-r2)                                     # reflex corners of the hole
-        tz = {r: zone([r]).buffer(m, join_style="mitre") for r in thumb_refs}
-        links = []
+        # thumb cluster: every key as its own rotated rectangle (edges at the key angles, 0 / 15 / 30 degrees, and 90 degrees to them), keys
+        # at the same angle joined into one oriented rectangle; all corners rounded with skin_r like the main hole, which also closes the
+        # narrow slivers of cover between neighbouring keys. (Wedges between keys that step by 15 degrees stay open where they are wider.)
+        tz = {r: zone([r]).buffer(mm, join_style="mitre") for r in thumb_refs}
         order = sorted(thumb_refs)
+        links = []
         for i, r in enumerate(order):
             for q in order[i + 1:]:
                 (x0, y0, a0), (x1, y1, a1) = board.keys[r], board.keys[q]
-                if math.hypot(x1 - x0, y1 - y0) >= 24.0:
-                    continue
-                pair = unary_union([tz[r], tz[q]])
-                if abs(a0 - a1) < 1.0:
-                    links.append(pair.convex_hull)
-                else:
-                    gap = pair.convex_hull.difference(pair)
-                    neck = gap.intersection(tz[r].buffer(p["skin_neck"])).intersection(tz[q].buffer(p["skin_neck"]))
-                    links.append(neck)
+                if math.hypot(x1 - x0, y1 - y0) < 24.0 and abs(a0 - a1) < 1.0:
+                    links.append(unary_union([tz[r], tz[q]]).minimum_rotated_rectangle)
         thumb = unary_union(list(tz.values()) + links) if tz else None
         if thumb is not None:
-            main = main.difference(thumb.buffer(p["skin_web"], join_style="mitre"))
+            thumb = thumb.buffer(-r2).buffer(r2).buffer(r2).buffer(-r2)
         o = unary_union([main] + ([thumb] if thumb is not None else []))
         return o.intersection(limit).union(caps.intersection(limit))
     if p["skin_style"] == "waffle":
