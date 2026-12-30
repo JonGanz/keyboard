@@ -15,7 +15,7 @@ import sys
 
 import manifold3d as m3d
 from shapely import affinity
-from shapely.geometry import LineString, Point, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -66,8 +66,9 @@ PARAMS = {
     "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
     "skin_style": "smooth",        # cover top opening: smooth (hulls of the main block and the thumb cluster, parallel to the outside on the north) | keys (closed up keycap footprints)
     "skin_min": 3.8,               # smooth style: skin at least this wide (from the outside) all round
+    "skin_taper": 20.0,            # smooth style: the north edge tapers in over this length before the controller window (instead of a 90 degree corner at its north-west corner)
     "skin_pad": 1.5,               # smooth style: opening grows this far past the keycap envelopes (rounds their corners)
-    "skin_fillet": 10.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
+    "skin_fillet": 18.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
     "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
     "fill_tol": 0.15,              # side clearance between the tray wall fillers (under the USB and power openings) and the cover slots
     "power_bevel_max": 5.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
@@ -533,8 +534,23 @@ def skin_opening(p, board, geo):
     shapes = [block] + ([thumb.convex_hull] if thumb is not None else [])
     o = unary_union(shapes)
     f = p["skin_fillet"]
-    o = o.buffer(f, quad_segs=24).buffer(-f, quad_segs=24)
-    return o.intersection(limit).union(caps.intersection(limit))
+    o = o.buffer(f, quad_segs=24).buffer(-f, quad_segs=24).intersection(limit).union(caps.intersection(limit))
+    # taper: from skin_taper before the window west edge, the north edge runs diagonally down to the northmost keycap corner next to the
+    # window, so the skin thickens gradually towards the controller instead of meeting the partition at a right angle
+    xt = wx0 - p["skin_taper"]
+    if p["skin_taper"] > 0:
+        def north_y(x):
+            hit = o.intersection(LineString([(x, ob[1] - 50), (x, ob[3] + 50)]))
+            return hit.bounds[1] if not hit.is_empty else None
+        y0 = north_y(xt)
+        near = caps.intersection(box(xt, ob[1] - 50, wx0 + 0.01, ob[3] + 50))
+        if y0 is not None and not near.is_empty:
+            y1 = near.bounds[1]
+            if y1 > y0 + 0.2:
+                slope = (y1 - y0) / (wx0 - xt)
+                cut = Polygon([(xt, y0), (wx0 + 1.0, y0 + slope * (wx0 + 1.0 - xt)), (wx0 + 1.0, y0 - 20), (xt, y0 - 20)])
+                o = o.difference(cut).union(caps.intersection(limit))
+    return o
 
 
 def cap_zone(p, board):
