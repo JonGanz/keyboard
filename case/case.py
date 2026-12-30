@@ -67,7 +67,7 @@ PARAMS = {
     "skin_style": "smooth",        # cover top opening: smooth (hulls of the main block and the thumb cluster, parallel to the outside on the north) | keys (closed up keycap footprints)
     "skin_min": 3.8,               # smooth style: skin at least this wide (from the outside) all round
     "skin_taper": 20.0,            # smooth style: the north edge tapers in over this length before the controller window (instead of a 90 degree corner at its north-west corner)
-    "skin_margin": 0.3, "skin_web": 1.5,            # cutouts / waffle styles: gap between a keycap envelope and the edge of its hole; skin_web = cover left between the two cutouts
+    "skin_margin": 0.0, "skin_web": 1.5, "skin_neck": 2.0,            # cutouts / waffle styles: gap between a keycap envelope and the edge of its hole; skin_web = cover left between the two cutouts
     "skin_pad": 1.5,               # smooth style: opening grows this far past the keycap envelopes (rounds their corners)
     "skin_fillet": 18.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
     "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
@@ -513,6 +513,12 @@ THUMB_PREFIX = "S"
 THUMB_FROM = 27           # keys S27..S31 are the thumb cluster
 
 
+def only_polygons(g, min_area=0.01):
+    """Drop the line and point leftovers of 2D boolean operations."""
+    parts = [q for q in getattr(g, "geoms", [g]) if q.geom_type == "Polygon" and q.area > min_area]
+    return unary_union(parts)
+
+
 def skin_opening(p, board, geo):
     """Plan shape (board frame) of the cover top opening, which the keycaps poke through.
     keys: keycap footprints closed up (follows the keys).
@@ -529,22 +535,30 @@ def skin_opening(p, board, geo):
         return unary_union([affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -board.keys[r][2], origin=(0, 0)),
                                                board.keys[r][0], board.keys[r][1]) for r in refs])
     if p["skin_style"] == "cutouts":
-        # two holes: one axis-aligned rectangle for all rows and columns, one for the thumb cluster that follows the rotated keys
-        # (hulls of neighbouring rotated keycap envelopes); skin_web of cover between the two
+        # two holes. Main: the snug convex hull of all rows and columns taken as one piece. Thumb cluster: the rotated keys, joined to their
+        # neighbours by the full hull where both have the same angle and only by the narrow neck (gap within skin_neck of both keys) where
+        # the angle steps (15 degrees), so the pointy wedge of cover between such keys stays. skin_web of cover is kept between the holes.
         m = p["skin_margin"]
-        b = zone([r for r in board.keys if r not in thumb_refs]).bounds
-        rect = box(b[0] - m, b[1] - m, b[2] + m, b[3] + m)
+        main = zone([r for r in board.keys if r not in thumb_refs]).convex_hull.buffer(m, join_style="mitre")
         tz = {r: zone([r]).buffer(m, join_style="mitre") for r in thumb_refs}
-        pairs = []
-        for i, r in enumerate(sorted(thumb_refs)):
-            for q in sorted(thumb_refs)[i + 1:]:
-                (x0, y0, _a0), (x1, y1, _a1) = board.keys[r], board.keys[q]
-                if math.hypot(x1 - x0, y1 - y0) < 24.0:
-                    pairs.append(unary_union([tz[r], tz[q]]).convex_hull)
-        thumb = unary_union(list(tz.values()) + pairs) if tz else None
+        links = []
+        order = sorted(thumb_refs)
+        for i, r in enumerate(order):
+            for q in order[i + 1:]:
+                (x0, y0, a0), (x1, y1, a1) = board.keys[r], board.keys[q]
+                if math.hypot(x1 - x0, y1 - y0) >= 24.0:
+                    continue
+                pair = unary_union([tz[r], tz[q]])
+                if abs(a0 - a1) < 1.0:
+                    links.append(pair.convex_hull)
+                else:
+                    gap = pair.convex_hull.difference(pair)
+                    neck = gap.intersection(tz[r].buffer(p["skin_neck"])).intersection(tz[q].buffer(p["skin_neck"]))
+                    links.append(neck)
+        thumb = unary_union(list(tz.values()) + links) if tz else None
         if thumb is not None:
-            rect = rect.difference(thumb.buffer(p["skin_web"], join_style="mitre"))
-        o = unary_union([rect] + ([thumb] if thumb is not None else []))
+            main = main.difference(thumb.buffer(p["skin_web"], join_style="mitre"))
+        o = unary_union([main] + ([thumb] if thumb is not None else []))
         return o.intersection(limit).union(caps.intersection(limit))
     if p["skin_style"] == "waffle":
         # the cover fills everything except a square hole per key (axis-aligned bounding box of the keycap envelope + skin_margin)
