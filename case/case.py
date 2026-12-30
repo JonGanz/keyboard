@@ -50,7 +50,7 @@ PARAMS = {
     "cut_comp": 0.0,               # added to the cutout for printing tolerance; tune with the fit test
     "roof_t": 1.2,                 # roof thickness of the raised bump over tall parts
     "skirt": 0.6,                  # partition wall thickness round the controller window; uniform (the gap to the neighbouring keycaps is 0.65 mm), no keycap trimming
-    "wall_smooth": 2.0,            # closing radius for the cover inner wall: fills the small steps of the PCB outline
+    "wall_smooth": 6.0, "wall_min": 1.8,            # closing radius for the cover inner wall: fills the small steps of the PCB outline
     "cap": (17.5, 16.5),           # Choc v1 keycap footprint (x, y), owned set; the bump wall may not enter it
     "cap_margin": 0.2,            # extra clearance round each keycap
     "bump_gap": 0.5,               # module / tall part to bump inner wall
@@ -64,6 +64,10 @@ PARAMS = {
     "bottom_t": 2.0,
     "ledge_w": 1.0, "plate_tol": 0.2,   # tray: ledge under the PCB edge (the PCB sits on it, tray top = PCB underside); plate-to-cover clearance
     "lip_w": 1.2, "lip_t": 1.0, "lip_gap": 0.2,   # cover lip over the plate edge: width inward, thickness, gap above the plate top (plate is sandwiched tray / PCB switches below, cover lip above)
+    "skin_style": "smooth",        # cover top opening: smooth (hulls of the main block and the thumb cluster, parallel to the outside on the north) | keys (closed up keycap footprints)
+    "skin_min": 3.8,               # smooth style: skin at least this wide (from the outside) all round
+    "skin_pad": 1.5,               # smooth style: opening grows this far past the keycap envelopes (rounds their corners)
+    "skin_fillet": 10.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
     "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
     "fill_tol": 0.15,              # side clearance between the tray wall fillers (under the USB and power openings) and the cover slots
     "power_bevel_max": 5.0,        # beveled access to the power lever: rectangular slot at the lever, flaring out to the outer wall (max flare, 45 degrees)
@@ -316,7 +320,14 @@ def levels(p, board):
     geo["outer"] = board.outline.buffer(p["gap"] + p["wall"], quad_segs=8).convex_hull
     geo["plate_top"] = PCB_T + p["plate_seat"]
     geo["plate_bottom"] = geo["plate_top"] - p["plate_t"]
-    geo["cavity_s"] = geo["cavity"].buffer(p["wall_smooth"], quad_segs=16).buffer(-p["wall_smooth"], quad_segs=16)
+    # inner wall: the PCB outline closed up with a large radius (steps and notches in the outline filled), but never thinner than wall_min
+    geo["cavity_s"] = unary_union([geo["cavity"], geo["cavity"].buffer(p["wall_smooth"], quad_segs=16).buffer(-p["wall_smooth"], quad_segs=16)
+                                   .intersection(geo["outer"].buffer(-p["wall_min"], quad_segs=16))])
+    # cover top opening (keys poke through); then the inner wall is pushed out to lip_w + 0.2 beyond it, so the wall edge seen next to the
+    # opening is as smooth as the opening itself and the skin is a constant-width ring wherever the PCB outline is narrower
+    geo["opening"] = skin_opening(p, board, geo)
+    geo["cavity_s"] = unary_union([geo["cavity_s"], geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16).intersection(
+        geo["outer"].buffer(-p["wall_min"], quad_segs=16))])
     geo["plate_outline"] = geo["cavity_s"].buffer(-p["plate_tol"], quad_segs=8)
     zone, tallest = bump_zone(p, board, geo)
     geo["bump_geom"] = zone
@@ -326,10 +337,10 @@ def levels(p, board):
         geo["partition"] = geo["partition"].difference(cap_zone(p, board))
     geo["diode_relief"] = diode_relief(p, board)
     geo["tabs"] = cover_tabs(p, board, geo)
-    # the cover top covers everything inside the walls except the keycaps (closed up over the gaps between them), the controller window
-    # and its partition: the opening hugs the keys, not the PCB outline. "lip" is that skin; the plate edge is under it.
-    geo["opening"] = cap_zone(p, board).buffer(p["skin_close"], quad_segs=16).buffer(-p["skin_close"], quad_segs=16)
+    # the skin: everything inside the walls except the opening, the controller window and its partition. "lip" is that skin; the plate edge is under it.
     geo["lip"] = geo["cavity_s"].difference(geo["opening"]).difference(geo["window"])
+    # the plate only needs to reach lip_w + 0.2 under the skin edge: its outline follows the smooth opening, not the PCB outline steps
+    geo["plate_outline"] = unary_union([geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -485,6 +496,45 @@ def diode_relief(p, board):
         if pad["fp"].startswith("D") and pad["fp"][1:].isdigit():
             by_fp.setdefault(pad["fp"], []).append(Point(pad["x"], pad["y"]).buffer(max(pad["radius"], 0.45), quad_segs=8))
     return unary_union([unary_union(v).convex_hull.buffer(p["diode_relief_margin"], quad_segs=8) for v in by_fp.values()])
+
+
+THUMB_PREFIX = "S"
+THUMB_FROM = 27           # keys S27..S31 are the thumb cluster
+
+
+def skin_opening(p, board, geo):
+    """Plan shape (board frame) of the cover top opening, which the keycaps poke through.
+    keys: keycap footprints closed up (follows the keys).
+    smooth: hull of the main key block and hull of the thumb cluster, joined by large fillets, so the north and south edges run straight and
+    the corners are rounded; the north edge is the outside north edge offset in by the tightest key distance (equal skin thickness until
+    the controller window); everything stays at least lip_w inside the cavity so the plate edge is still held."""
+    caps = cap_zone(p, board)
+    limit = geo["outer"].buffer(-p["skin_min"], quad_segs=16)
+    if p["skin_style"] == "keys":
+        return caps.buffer(p["skin_close"], quad_segs=16).buffer(-p["skin_close"], quad_segs=16)
+    thumb_refs = [r for r in board.keys if r.startswith(THUMB_PREFIX) and r[1:].isdigit() and int(r[1:]) >= THUMB_FROM]
+    def zone(refs):
+        w, h = p["cap"][0] + 2 * p["cap_margin"], p["cap"][1] + 2 * p["cap_margin"]
+        return unary_union([affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -board.keys[r][2], origin=(0, 0)),
+                                               board.keys[r][0], board.keys[r][1]) for r in refs])
+    main = zone([r for r in board.keys if r not in thumb_refs]).buffer(p["skin_pad"], quad_segs=16)
+    thumb = zone(thumb_refs).buffer(p["skin_pad"], quad_segs=16) if thumb_refs else None
+    wx0 = board.parts["ctrl_mcu"].bounds[0] - p["bump_gap"]     # west edge of the controller window
+    # north: outside north edge, offset in so that the tightest key just touches
+    ob = geo["outer"].bounds
+    north_edge = geo["outer"].exterior.intersection(box(main.bounds[0], ob[1] - 1, wx0, main.bounds[1] + 0.5))
+    t = main.intersection(box(main.bounds[0], ob[1] - 1, wx0, main.bounds[1] + 12)).distance(north_edge) if not north_edge.is_empty else None
+    parts = [main]
+    if t is not None and t > 0:
+        strip = geo["outer"].buffer(-t, quad_segs=16).intersection(box(main.bounds[0], ob[1] - 1, wx0, main.bounds[1] + 12))
+        parts.append(strip)
+    block = unary_union(parts).convex_hull
+    block = block.union(main.convex_hull)
+    shapes = [block] + ([thumb.convex_hull] if thumb is not None else [])
+    o = unary_union(shapes)
+    f = p["skin_fillet"]
+    o = o.buffer(f, quad_segs=24).buffer(-f, quad_segs=24)
+    return o.intersection(limit).union(caps.intersection(limit))
 
 
 def cap_zone(p, board):
@@ -694,7 +744,7 @@ def plate_ribs(p, board, geo):
     cut = unary_union([boardmod.rotate_square(x, y, a, (p["cut"] + p["cut_comp"]) / 2 + p["rib_clear"]) for ref, (x, y, a) in board.keys.items()
                        if not (p["encoder"] and ref == boardmod.T5_REF)])
     tabs = unary_union([t.buffer(p["plate_tol"] + 0.6) for t in geo["tabs"].values()]) if geo["tabs"] else None
-    area = geo["cavity"].difference(cut).difference(unary_union([geo["window"], geo["partition"]]).buffer(1.0)).difference(geo["diode_relief"])
+    area = geo["plate_outline"].buffer(-0.6).difference(cut).difference(unary_union([geo["window"], geo["partition"]]).buffer(1.0)).difference(geo["diode_relief"])
     if tabs is not None:
         area = area.difference(tabs)
     area = area.buffer(-0.6, join_style="mitre").buffer(0.6, join_style="mitre")  # drop slivers under 1.2 mm

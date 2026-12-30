@@ -56,3 +56,5 @@ The tray wall is raised under the USB, plug-recess and power openings (to the bo
 Print settings (Snapmaker U1, Orca) and a log of tweaks: `print-settings.md`.
 
 Fit-test print 2 (2026-12-29): USB opening lowered 2.5 mm (`usb_z_shift`, measured); plate underside pocketed over the through-pin diode pads (`diode_relief_h` 0.7, margin 1.0) and ribs kept off them, because the leads lifted the plate (and with it the cover); the power-switch bevel is now symmetric, with the tray top ramping down to the wall top at the outer face.
+
+Cover interior, attempt 1 "smooth" (`skin_style smooth`, 2026-12-29): the top opening is the hull of the main key block and the hull of the thumb cluster (keycap envelopes + 1.5 mm), joined by 10 mm fillets; the north edge is the outside north edge offset in by the tightest key distance (equal skin thickness until the controller window); the inner wall is pushed out to follow the opening plus the lip (1.4 mm), so wall and skin edge are as smooth as the opening; the plate outline follows the opening too (no longer the PCB outline steps). `skin_style keys` gives the earlier keycap-following opening. Next try: a blocky interior.
