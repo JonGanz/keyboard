@@ -67,6 +67,7 @@ PARAMS = {
     "skin_style": "smooth",        # cover top opening: smooth (hulls of the main block and the thumb cluster, parallel to the outside on the north) | keys (closed up keycap footprints)
     "skin_min": 3.8,               # smooth style: skin at least this wide (from the outside) all round
     "skin_taper": 20.0,            # smooth style: the north edge tapers in over this length before the controller window (instead of a 90 degree corner at its north-west corner)
+    "skin_margin": 0.0,            # cutouts style: gap between a keycap envelope and the edge of its rectangular hole
     "skin_pad": 1.5,               # smooth style: opening grows this far past the keycap envelopes (rounds their corners)
     "skin_fillet": 18.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
     "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
@@ -340,6 +341,14 @@ def levels(p, board):
     geo["tabs"] = cover_tabs(p, board, geo)
     # the skin: everything inside the walls except the opening, the controller window and its partition. "lip" is that skin; the plate edge is under it.
     geo["lip"] = geo["cavity_s"].difference(geo["opening"]).difference(geo["window"])
+    # skin islands not joined to the wall or the controller partition would print as loose pieces: they become part of the opening
+    parts = list(getattr(geo["lip"], "geoms", [geo["lip"]]))
+    anchor = unary_union([geo["cavity_s"].exterior.buffer(0.05), geo["window"].buffer(0.05)] + [t.buffer(0.05) for t in geo["tabs"].values()])
+    loose = [q for q in parts if not q.intersects(anchor)]
+    if loose:
+        geo["opening"] = unary_union([geo["opening"]] + loose)
+        geo["lip"] = geo["lip"].difference(unary_union(loose))
+    geo["skin_loose"] = sum(q.area for q in loose)
     # the plate only needs to reach lip_w + 0.2 under the skin edge: its outline follows the smooth opening, not the PCB outline steps
     geo["plate_outline"] = unary_union([geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16, join_style=JOIN[p["skin_style"]]), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
     geo["bump_tallest"] = tallest
@@ -499,7 +508,7 @@ def diode_relief(p, board):
     return unary_union([unary_union(v).convex_hull.buffer(p["diode_relief_margin"], quad_segs=8) for v in by_fp.values()])
 
 
-JOIN = {"smooth": "round", "keys": "round", "blocky": "mitre"}   # corner style of the offsets that follow the opening
+JOIN = {"smooth": "round", "keys": "round", "blocky": "mitre", "cutouts": "mitre"}   # corner style of the offsets that follow the opening
 THUMB_PREFIX = "S"
 THUMB_FROM = 27           # keys S27..S31 are the thumb cluster
 
@@ -519,6 +528,11 @@ def skin_opening(p, board, geo):
         w, h = p["cap"][0] + 2 * p["cap_margin"], p["cap"][1] + 2 * p["cap_margin"]
         return unary_union([affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -board.keys[r][2], origin=(0, 0)),
                                                board.keys[r][0], board.keys[r][1]) for r in refs])
+    if p["skin_style"] == "cutouts":
+        # the cover fills everything except a square hole per key (axis-aligned bounding box of the keycap envelope + skin_margin)
+        m = p["skin_margin"]
+        rects = [box(zone([r]).bounds[0] - m, zone([r]).bounds[1] - m, zone([r]).bounds[2] + m, zone([r]).bounds[3] + m) for r in board.keys]
+        return unary_union(rects).intersection(limit).union(caps.intersection(limit))
     if p["skin_style"] == "blocky":
         # one rectangle per key column (keys whose x is within 5 mm), one for the whole thumb cluster; square corners, no fillets, no taper
         pad = p["skin_pad"]

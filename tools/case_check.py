@@ -195,6 +195,8 @@ def check_pieces(p, board, geo, meshes, ops):
     pairs = [("tray", "plate"), ("tray", "cover"), ("plate", "cover"), ("tray", "pcb"), ("plate", "pcb"), ("cover", "pcb")]
     bad = [f"{a}/{b} {(meshes[a] ^ meshes[b]).volume():.2f} mm3" for a, b in pairs if (meshes[a] ^ meshes[b]).volume() > 0.2]
     check(not bad, "tray, plate, cover and PCB share no volume" + (": " + ", ".join(bad) if bad else ""))
+    n_cover = len(meshes["cover"].decompose())
+    check(n_cover == 1, f"cover is one piece ({n_cover} bodies; skin islands loose by {geo['skin_loose']:.1f} mm2 were folded into the opening)")
     chips = geo["plate_chips"]
     (note if p["encoder"] else check)(sum(chips) < 40 and (not chips or max(chips) < 20), f"plate is one piece; chips dropped at the edge by the window / lever slot: {[round(v, 1) for v in chips]} mm3 (limit 20 each)")
     tabs = geo["tabs"]
