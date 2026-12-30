@@ -327,7 +327,7 @@ def levels(p, board):
     # cover top opening (keys poke through); then the inner wall is pushed out to lip_w + 0.2 beyond it, so the wall edge seen next to the
     # opening is as smooth as the opening itself and the skin is a constant-width ring wherever the PCB outline is narrower
     geo["opening"] = skin_opening(p, board, geo)
-    geo["cavity_s"] = unary_union([geo["cavity_s"], geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16).intersection(
+    geo["cavity_s"] = unary_union([geo["cavity_s"], geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16, join_style=JOIN[p["skin_style"]]).intersection(
         geo["outer"].buffer(-p["wall_min"], quad_segs=16))])
     geo["plate_outline"] = geo["cavity_s"].buffer(-p["plate_tol"], quad_segs=8)
     zone, tallest = bump_zone(p, board, geo)
@@ -341,7 +341,7 @@ def levels(p, board):
     # the skin: everything inside the walls except the opening, the controller window and its partition. "lip" is that skin; the plate edge is under it.
     geo["lip"] = geo["cavity_s"].difference(geo["opening"]).difference(geo["window"])
     # the plate only needs to reach lip_w + 0.2 under the skin edge: its outline follows the smooth opening, not the PCB outline steps
-    geo["plate_outline"] = unary_union([geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
+    geo["plate_outline"] = unary_union([geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16, join_style=JOIN[p["skin_style"]]), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -499,6 +499,7 @@ def diode_relief(p, board):
     return unary_union([unary_union(v).convex_hull.buffer(p["diode_relief_margin"], quad_segs=8) for v in by_fp.values()])
 
 
+JOIN = {"smooth": "round", "keys": "round", "blocky": "mitre"}   # corner style of the offsets that follow the opening
 THUMB_PREFIX = "S"
 THUMB_FROM = 27           # keys S27..S31 are the thumb cluster
 
@@ -518,6 +519,23 @@ def skin_opening(p, board, geo):
         w, h = p["cap"][0] + 2 * p["cap_margin"], p["cap"][1] + 2 * p["cap_margin"]
         return unary_union([affinity.translate(affinity.rotate(box(-w / 2, -h / 2, w / 2, h / 2), -board.keys[r][2], origin=(0, 0)),
                                                board.keys[r][0], board.keys[r][1]) for r in refs])
+    if p["skin_style"] == "blocky":
+        # one rectangle per key column (keys whose x is within 5 mm), one for the whole thumb cluster; square corners, no fillets, no taper
+        pad = p["skin_pad"]
+        cols = {}
+        for r, (x, y, a) in board.keys.items():
+            if r not in thumb_refs:
+                cols.setdefault(round(x / 5.0), []).append(r)
+        rects = []
+        for refs in cols.values():
+            b = zone(refs).bounds
+            rects.append(box(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad))
+        if thumb_refs:
+            b = zone(thumb_refs).bounds
+            rects.append(box(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad))
+        o = unary_union(rects)
+        o = o.buffer(4.0, join_style="mitre").buffer(-4.0, join_style="mitre")      # close slivers of skin narrower than 8 mm between the rectangles
+        return o.intersection(limit).union(caps.intersection(limit))
     main = zone([r for r in board.keys if r not in thumb_refs]).buffer(p["skin_pad"], quad_segs=16)
     thumb = zone(thumb_refs).buffer(p["skin_pad"], quad_segs=16) if thumb_refs else None
     wx0 = board.parts["ctrl_mcu"].bounds[0] - p["bump_gap"]     # west edge of the controller window
