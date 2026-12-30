@@ -67,7 +67,7 @@ PARAMS = {
     "skin_style": "smooth",        # cover top opening: smooth (hulls of the main block and the thumb cluster, parallel to the outside on the north) | keys (closed up keycap footprints)
     "skin_min": 3.8,               # smooth style: skin at least this wide (from the outside) all round
     "skin_taper": 20.0,            # smooth style: the north edge tapers in over this length before the controller window (instead of a 90 degree corner at its north-west corner)
-    "skin_margin": 0.0, "skin_web": 1.5, "skin_neck": 2.0,            # cutouts / waffle styles: gap between a keycap envelope and the edge of its hole; skin_web = cover left between the two cutouts
+    "skin_margin": 0.0, "skin_r": 2.0, "skin_web": 1.5, "skin_neck": 2.0,            # cutouts / waffle styles: gap between a keycap envelope and the edge of its hole; skin_web = cover left between the two cutouts
     "skin_pad": 1.5,               # smooth style: opening grows this far past the keycap envelopes (rounds their corners)
     "skin_fillet": 18.0,           # smooth style: radius of the concave corners between the main block and the thumb cluster
     "skin_close": 6.0,             # closing radius for the cover top opening (it hugs the keycaps, not the PCB outline)
@@ -350,7 +350,8 @@ def levels(p, board):
         geo["lip"] = geo["lip"].difference(unary_union(loose))
     geo["skin_loose"] = sum(q.area for q in loose)
     # the plate only needs to reach lip_w + 0.2 under the skin edge: its outline follows the smooth opening, not the PCB outline steps
-    geo["plate_outline"] = unary_union([geo["opening"].buffer(p["lip_w"] + 0.2, quad_segs=16, join_style=JOIN[p["skin_style"]]), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
+    under = geo["opening"].convex_hull if p["skin_style"] in ("cutouts", "waffle") else geo["opening"]   # separate holes: one plate under both
+    geo["plate_outline"] = unary_union([under.buffer(p["lip_w"] + 0.2, quad_segs=16, join_style=JOIN[p["skin_style"]]), geo["window"]]).intersection(geo["cavity_s"]).buffer(-p["plate_tol"], quad_segs=8)
     geo["bump_tallest"] = tallest
     geo["bump_top"] = PCB_T + tallest + p["top_clear"] + p["roof_t"]
     return geo
@@ -539,7 +540,21 @@ def skin_opening(p, board, geo):
         # neighbours by the full hull where both have the same angle and only by the narrow neck (gap within skin_neck of both keys) where
         # the angle steps (15 degrees), so the pointy wedge of cover between such keys stays. skin_web of cover is kept between the holes.
         m = p["skin_margin"]
-        main = zone([r for r in board.keys if r not in thumb_refs]).convex_hull.buffer(m, join_style="mitre")
+        # main: trace the perimeter of all rows and columns with horizontal and vertical edges only (one rectangle per key column, merged),
+        # every corner rounded with skin_r; the margin keeps the key corners inside the rounded corners
+        cols = {}
+        for r, (x, y, a) in board.keys.items():
+            if r not in thumb_refs:
+                cols.setdefault(round(x / 5.0), []).append(r)
+        mm = max(m, p["skin_r"] * (math.sqrt(2) - 1) + 0.1)
+        rects = []
+        for refs in cols.values():
+            bb = zone(refs).bounds
+            rects.append(box(bb[0] - mm, bb[1] - mm, bb[2] + mm, bb[3] + mm))
+        main = unary_union(rects)
+        r2 = p["skin_r"]
+        main = main.buffer(-r2).buffer(r2)                                     # convex corners of the hole
+        main = main.buffer(r2).buffer(-r2)                                     # reflex corners of the hole
         tz = {r: zone([r]).buffer(m, join_style="mitre") for r in thumb_refs}
         links = []
         order = sorted(thumb_refs)
